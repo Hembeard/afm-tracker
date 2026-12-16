@@ -560,7 +560,7 @@ try {
 } catch (e) {}
 
 const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
-let syncCfg = { url: "", key: "" };
+let syncCfg = { url: "https://afm-nightly-tracker-default-rtdb.asia-southeast1.firebasedatabase.app", key: "afm-nov28-7492" };
 try {
   const sc = localStorage.getItem(SYNC_CFG_KEY);
   if (sc) syncCfg = JSON.parse(sc);
