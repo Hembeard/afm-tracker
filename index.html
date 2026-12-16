@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CA Final AFM — Nightly Prep & Lecture Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
+    .tab-active { background: linear-gradient(135deg, #4f46e5, #0d9488); color: #ffffff; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold shadow-sm">
+          AFM
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">CA Final AFM Nightly Tracker</h1>
+          <p class="text-xs text-slate-500">Prof. Rahul Danait (Eng) • 11:00/11:30 PM – 2:00 AM</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl" id="mainNav">
+        <button type="button" data-tab="dashboard" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button type="button" data-tab="lectures" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="play-circle" class="w-4 h-4"></i> Lectures <span id="navBadge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-100 text-indigo-700">0/115</span>
+        </button>
+        <button type="button" data-tab="mistakes" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Mistake Log
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="syncBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5" title="Cloud Sync Settings">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncLabel">Cloud Sync</span>
+        </button>
+        <button type="button" id="exportBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1" title="Export Backup JSON">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+        </button>
+        <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer" title="Import Backup JSON">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
+          <input type="file" id="importInput" accept=".json" class="hidden" />
+        </label>
+        <button type="button" id="resetBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 transition flex items-center gap-1" title="Reset All Data">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card p-4 border-t-4 border-t-teal-500">
+          <div class="flex items-center justify-between text-xs font-semibold text-teal-700 uppercase tracking-wider">
+            <span>Lectures Completed</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiLectures" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span class="text-xs text-slate-500">/ 115 lectures</span>
+          </div>
+          <p id="kpiWcSub" class="mt-1 text-xs text-slate-500">0 / 18 Weekly Consolidations</p>
+        </div>
+
+        <div class="glass-card p-4 border-t-4 border-t-indigo-500">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 uppercase tracking-wider">
+            <span>1.5x Hours Watched</span>
+            <i data-lucide="clock" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiHours" class="text-2xl font-extrabold text-slate-900">0.0</span>
+            <span class="text-xs text-slate-500">/ 186.7 hrs @ 1.5x</span>
+          </div>
+          <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div id="kpiHoursBar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="glass-card p-4 border-t-4 border-t-amber-500">
+          <div class="flex items-center justify-between text-xs font-semibold text-amber-700 uppercase tracking-wider">
+            <span>Questions Solved</span>
+            <i data-lucide="calculator" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiQuestions" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span class="text-xs text-slate-500">total sums</span>
+          </div>
+          <p id="kpiRewatchSub" class="mt-1 text-xs text-rose-600 font-medium">0 flagged for Re-Watch</p>
+        </div>
+
+        <div class="glass-card p-4 border-t-4 border-t-emerald-500">
+          <div class="flex items-center justify-between text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+            <span>Projected Finish</span>
+            <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div class="mt-2">
+            <span id="kpiProjected" class="text-2xl font-extrabold text-slate-900">2027-04-22</span>
+          </div>
+          <p id="kpiPaceSub" class="mt-1 text-xs text-slate-500">Baseline: 2027-04-22 (~1.7 hrs/night)</p>
+        </div>
+      </div>
+
+      <!-- Tonight's Mission + Live Nightly Timer -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 glass-card p-5 bg-gradient-to-br from-indigo-50/70 via-white to-teal-50/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white">TONIGHT'S MISSION</span>
+              <span id="tonightNightLabel" class="text-xs font-semibold text-slate-600">Night 1</span>
+            </div>
+            <button type="button" id="jumpToLecturesBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+              Open in Tracker <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="tonightList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Interactive 11:15 PM - 2:00 AM Study Block Timer -->
+        <div class="glass-card p-5 flex flex-col justify-between bg-slate-900 text-white">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Nightly Focus Timer</span>
+              <span id="timerPhaseLabel" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-200">1.5x Video Block</span>
+            </div>
+            <div id="timerDisplay" class="my-4 text-4xl font-extrabold tracking-tight font-mono text-center text-white">01:50:00</div>
+            <div class="grid grid-cols-3 gap-1.5 mb-4">
+              <button type="button" data-mins="110" data-label="1.5x Video Block" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Video 110m</button>
+              <button type="button" data-mins="40" data-label="Hand Solving" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Solve 40m</button>
+              <button type="button" data-mins="15" data-label="LDR Notes" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">LDR 15m</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="timerToggleBtn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="play" class="w-4 h-4"></i> Start Session
+            </button>
+            <button type="button" id="timerResetBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="glass-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-800">Chapter-Wise Lecture Progress</h2>
+          <span class="text-xs text-slate-500">Updates live as you mark lectures completed</span>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="chapterChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chapter Summary & Revision Table -->
+      <div class="glass-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Chapter Summary, Difficulty Rating & Revisions</h2>
+            <p class="text-xs text-slate-500">Rate difficulty after completing a chapter and log ICAI SM/RTP + Revisions 1–3.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-3 font-semibold">Phase</th>
+                <th class="py-3 px-3 font-semibold">Chapter</th>
+                <th class="py-3 px-3 font-semibold text-right">Done / Total</th>
+                <th class="py-3 px-3 font-semibold w-28">Progress</th>
+                <th class="py-3 px-3 font-semibold text-right">1.5x Left</th>
+                <th class="py-3 px-3 font-semibold text-right">Qs</th>
+                <th class="py-3 px-3 font-semibold text-center">Difficulty</th>
+                <th class="py-3 px-3 font-semibold text-center">ICAI SM/RTP</th>
+                <th class="py-3 px-3 font-semibold text-center">Rev 1</th>
+                <th class="py-3 px-3 font-semibold text-center">Rev 2</th>
+                <th class="py-3 px-3 font-semibold text-center">Rev 3 (LDR)</th>
+              </tr>
+            </thead>
+            <tbody id="chapterTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LECTURE TRACKER ==================== -->
+    <section id="view-lectures" class="hidden space-y-4">
+      <div class="glass-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="relative flex-1 min-w-[220px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="lecSearch" type="text" placeholder="Search lecture (e.g. 24RD, Forex, Derivatives, WC-01)..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="statusFilter" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Statuses</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="REWATCH">Flagged Re-Watch</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" id="phaseFilterBar">
+          <button type="button" data-phase="ALL" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white">All (133)</button>
+          <button type="button" data-phase="Phase 1: Foundations" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 hover:bg-sky-200">Phase 1: Foundations</button>
+          <button type="button" data-phase="Phase 2: Valuations & M&A" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 hover:bg-purple-200">Phase 2: Valuations & M&A</button>
+          <button type="button" data-phase="Phase 3: Portfolio & Risk" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800 hover:bg-teal-200">Phase 3: Portfolio</button>
+          <button type="button" data-phase="Phase 4: Derivatives & IRRM" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 hover:bg-orange-200">Phase 4: Derivatives</button>
+          <button type="button" data-phase="Phase 5: Capital Budgeting & Intl." class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-800 hover:bg-pink-200">Phase 5: Cap Bud & Intl</button>
+          <button type="button" data-phase="WC" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200">Weekly Consolidation (18)</button>
+        </div>
+      </div>
+
+      <div class="glass-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-teal-800 text-white uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-2.5 font-semibold">Ref #</th>
+                <th class="py-3 px-2.5 font-semibold">Phase / Chapter</th>
+                <th class="py-3 px-2.5 font-semibold">Planned Night</th>
+                <th class="py-3 px-2.5 font-semibold text-right">1.5x Hrs</th>
+                <th class="py-3 px-2.5 font-semibold text-center">Status</th>
+                <th class="py-3 px-2.5 font-semibold text-center">Start</th>
+                <th class="py-3 px-2.5 font-semibold text-center">Finish</th>
+                <th class="py-3 px-2.5 font-semibold text-right">Qs</th>
+                <th class="py-3 px-2.5 font-semibold text-center">Clarity (1-5)</th>
+                <th class="py-3 px-2.5 font-semibold text-center">LDR</th>
+                <th class="py-3 px-2.5 font-semibold">Remarks / Key Formulas</th>
+              </tr>
+            </thead>
+            <tbody id="lectureTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MISTAKE & TRAP LOG ==================== -->
+    <section id="view-mistakes" class="hidden space-y-6">
+      <div class="glass-card p-5 border-t-4 border-t-fuchsia-600">
+        <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-fuchsia-600"></i> Log a New Mistake or Exam Trap
+        </h2>
+        <form id="mistakeForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input id="errDate" type="date" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white" />
+          <select id="errChapter" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2"></select>
+          <input id="errRef" type="text" placeholder="Ref (e.g. 12RD / RTP May'26)" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white" />
+          <select id="errType" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2">
+            <option value="Forex Quote/Sign">Forex Quote/Sign</option>
+            <option value="Formula Error">Formula Error</option>
+            <option value="Compounding/Discounting">Compounding/Discounting</option>
+            <option value="Tax / Cash Flow">Tax / Cash Flow</option>
+            <option value="Concept Gap">Concept Gap</option>
+            <option value="Calculator / Silly Mistake">Calculator / Silly Mistake</option>
+          </select>
+          <input id="errWrong" type="text" placeholder="What went wrong?" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-3" />
+          <input id="errRule" type="text" placeholder="Rule to remember (LDR)" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-bold transition">Add Entry</button>
+        </form>
+      </div>
+
+      <div class="glass-card overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">Saved Mistakes & Rules (<span id="mistakeCount">0</span>)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-fuchsia-900 text-white uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-3">Date</th>
+                <th class="py-3 px-3">Chapter</th>
+                <th class="py-3 px-3">Ref</th>
+                <th class="py-3 px-3">Error Type</th>
+                <th class="py-3 px-3">What Went Wrong</th>
+                <th class="py-3 px-3">Rule to Remember</th>
+                <th class="py-3 px-3 text-center">Del</th>
+              </tr>
+            </thead>
+            <tbody id="mistakeTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-page Confirmation Modal (replaces alert/confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset All Progress?</h3>
+      <p class="text-xs text-slate-600">This will clear all logged dates, questions solved, chapter ratings, and mistakes from this browser. Export a JSON backup first if you want to keep your data.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
+        <button type="button" id="confirmResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i> Cross-Device Cloud Sync (Firebase)
+        </h3>
+        <button type="button" id="closeSyncBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Connect a free Firebase Realtime Database so your laptop and phone stay synced automatically.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
+          <input id="syncUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Personal Sync Key (use same key on phone &amp; laptop)</label>
+          <input id="syncKeyInput" type="text" placeholder="e.g. afm-nov28-mykey" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" id="disconnectSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Disconnect</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="pullSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">Pull Cloud</button>
+          <button type="button" id="saveSyncBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Save &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+<script>
+const STORAGE_KEY = "ca_final_afm_tracker_v1";
+
+const SEED_ENTRIES = [
+  ["1RD","Introduction","Phase 1: Foundations","0:27:34","Night 1 (Dec 16)",""],
+  ["2RD","Foreign Exchange Risk Management","Phase 1: Foundations","1:33:14","Night 1 (Dec 16)",""],
+  ["3RD","Foreign Exchange Risk Management","Phase 1: Foundations","1:35:56","Night 2 (Dec 17)",""],
+  ["4RD","Foreign Exchange Risk Management","Phase 1: Foundations","0:54:11","Night 2 (Dec 17)",""],
+  ["5RD","Mutual Funds","Phase 1: Foundations","1:45:33","Night 3 (Dec 18)",""],
+  ["6RD","Mutual Funds","Phase 1: Foundations","0:40:16","Night 3 (Dec 18)",""],
+  ["7RD","Mutual Funds","Phase 1: Foundations","3:21:02","Night 4 (Dec 19)",""],
+  ["8RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:28:08","Night 5 (Dec 20)",""],
+  ["9RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:10:04","Night 6 (Dec 21)",""],
+  ["10RD","Foreign Exchange Risk Management","Phase 1: Foundations","0:20:09","Night 6 (Dec 21)",""],
+  ["WC-01","Weekly Consolidation (Week 1)","Phase 1: Foundations",null,"Night 7 (Dec 22)","Re-solve 6-8 tough sums (2RD-10RD) + LDR + RTP check"],
+  ["11RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:35:06","Night 8 (Dec 23)",""],
+  ["12RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:22:36","Night 9 (Dec 24)",""],
+  ["13RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:13:01","Night 10 (Dec 25)",""],
+  ["14RD","Mutual Funds","Phase 1: Foundations","0:33:47","Night 11 (Dec 26)",""],
+  ["15RD","Mutual Funds","Phase 1: Foundations","1:53:15","Night 11 (Dec 26)",""],
+  ["16RD","Mutual Funds","Phase 1: Foundations","3:01:05","Night 12 (Dec 27)",""],
+  ["17RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:33:53","Night 13 (Dec 28)",""],
+  ["WC-02","Weekly Consolidation (Week 2)","Phase 1: Foundations",null,"Night 14 (Dec 29)","Closed-book formula recall + 6-8 sums (11RD-17RD)"],
+  ["18RD","Mutual Funds","Phase 1: Foundations","0:48:51","Night 15 (Dec 30)",""],
+  ["19RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:36:37","Night 16 (Dec 31)",""],
+  ["20RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:32:04","Night 17 (Jan 01)",""],
+  ["21RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:16:38","Night 18 (Jan 02)",""],
+  ["22RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:26:26","Night 19 (Jan 03)",""],
+  ["23RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:36:01","Night 20 (Jan 04)",""],
+  ["WC-03","Weekly Consolidation (Week 3)","Phase 1: Foundations",null,"Night 21 (Jan 05)","MF full wrap-up + Forex ICAI RTP sums + Mistake Log"],
+  ["24RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:29:20","Night 22 (Jan 06)",""],
+  ["25RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:34:24","Night 23 (Jan 07)",""],
+  ["26RD","Foreign Exchange Risk Management","Phase 1: Foundations","2:55:32","Night 24 (Jan 08)",""],
+  ["27RD","Bond Valuation / Security Valuation","Phase 1: Foundations","1:37:23","Night 25 (Jan 09)",""],
+  ["28RD","Bond Valuation / Security Valuation","Phase 1: Foundations","0:42:18","Night 25 (Jan 09)",""],
+  ["29RD","Bond Valuation / Security Valuation","Phase 1: Foundations","1:12:08","Night 26 (Jan 10)",""],
+  ["30RD","Bond Valuation / Security Valuation","Phase 1: Foundations","1:05:44","Night 26 (Jan 10)",""],
+  ["31RD","Bond Valuation / Security Valuation","Phase 1: Foundations","1:28:56","Night 27 (Jan 11)",""],
+  ["WC-04","Weekly Consolidation (Week 4)","Phase 1: Foundations",null,"Night 28 (Jan 12)","Bond duration/YTM drill + 2 old Forex sums"],
+  ["32RD","Bond Valuation / Security Valuation","Phase 1: Foundations","3:05:05","Night 29 (Jan 13)",""],
+  ["33RD","Bond Valuation / Security Valuation","Phase 1: Foundations","3:00:14","Night 30 (Jan 14)",""],
+  ["34RD","Bond Valuation / Security Valuation","Phase 1: Foundations","3:05:02","Night 31 (Jan 15)",""],
+  ["35RD","Foreign Exchange Risk Management","Phase 1: Foundations","3:04:27","Night 32 (Jan 16)",""],
+  ["36RD","Bond Valuation / Security Valuation","Phase 1: Foundations","3:01:45","Night 33 (Jan 17)",""],
+  ["37RD","Bond Valuation / Security Valuation","Phase 1: Foundations","2:57:38","Night 34 (Jan 18)",""],
+  ["WC-05","Weekly Consolidation (Week 5)","Phase 1: Foundations",null,"Night 35 (Jan 19)","Forex final wrap + Bond Valuation ICAI RTP questions"],
+  ["38RD","Bond Valuation / Security Valuation","Phase 1: Foundations","3:00:34","Night 36 (Jan 20)",""],
+  ["39RD","Bond Valuation / Security Valuation","Phase 1: Foundations","1:27:31","Night 37 (Jan 21)",""],
+  ["40RD","Equity Valuation","Phase 2: Valuations & M&A","1:41:03","Night 38 (Jan 22)",""],
+  ["41RD","Equity Valuation","Phase 2: Valuations & M&A","1:03:00","Night 38 (Jan 22)",""],
+  ["42RD","Equity Valuation","Phase 2: Valuations & M&A","1:59:14","Night 39 (Jan 23)",""],
+  ["43RD","Equity Valuation","Phase 2: Valuations & M&A","2:59:23","Night 40 (Jan 24)",""],
+  ["44RD","Equity Valuation","Phase 2: Valuations & M&A","2:56:39","Night 41 (Jan 25)",""],
+  ["WC-06","Weekly Consolidation (Week 6)","Phase 2: Valuations & M&A",null,"Night 42 (Jan 26)","Phase 1 quick warm-up + Equity Valuation sums"],
+  ["45RD","Equity Valuation","Phase 2: Valuations & M&A","3:02:06","Night 43 (Jan 27)",""],
+  ["46RD","Equity Valuation","Phase 2: Valuations & M&A","1:08:08","Night 44 (Jan 28)",""],
+  ["47RD","Business / Corporate Valuation","Phase 2: Valuations & M&A","1:34:33","Night 44 (Jan 28)",""],
+  ["48RD","Business / Corporate Valuation","Phase 2: Valuations & M&A","2:55:03","Night 45 (Jan 29)",""],
+  ["49RD","Business / Corporate Valuation","Phase 2: Valuations & M&A","2:55:54","Night 46 (Jan 30)",""],
+  ["50RD","Business / Corporate Valuation","Phase 2: Valuations & M&A","3:01:48","Night 47 (Jan 31)",""],
+  ["51RD","Business / Corporate Valuation","Phase 2: Valuations & M&A","1:30:45","Night 48 (Feb 01)",""],
+  ["WC-07","Weekly Consolidation (Week 7)","Phase 2: Valuations & M&A",null,"Night 49 (Feb 02)","Equity + Corporate Valuation ICAI MTP/RTP drill"],
+  ["52RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","1:20:41","Night 50 (Feb 03)",""],
+  ["53RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:57:44","Night 51 (Feb 04)",""],
+  ["54RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","0:28:07","Night 52 (Feb 05)",""],
+  ["55RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","1:53:40","Night 52 (Feb 05)",""],
+  ["56RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:58:30","Night 53 (Feb 06)",""],
+  ["57RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:57:43","Night 54 (Feb 07)",""],
+  ["58RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:47:40","Night 55 (Feb 08)",""],
+  ["WC-08","Weekly Consolidation (Week 8)","Phase 2: Valuations & M&A",null,"Night 56 (Feb 09)","M&A swap ratio / EPS dilution sums + Mistake Log"],
+  ["59RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:26:13","Night 57 (Feb 10)",""],
+  ["60RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","2:48:35","Night 58 (Feb 11)",""],
+  ["61RD","Mergers and Acquisitions","Phase 2: Valuations & M&A","0:26:10","Night 58 (Feb 11)",""],
+  ["62RD","Portfolio Management","Phase 3: Portfolio & Risk","2:28:17","Night 59 (Feb 12)",""],
+  ["63RD","Portfolio Management","Phase 3: Portfolio & Risk","2:58:19","Night 60 (Feb 13)",""],
+  ["64RD","Portfolio Management","Phase 3: Portfolio & Risk","2:59:21","Night 61 (Feb 14)",""],
+  ["65RD","Portfolio Management","Phase 3: Portfolio & Risk","2:34:12","Night 62 (Feb 15)",""],
+  ["66RD","Portfolio Management","Phase 3: Portfolio & Risk","0:11:52","Night 62 (Feb 15)",""],
+  ["WC-09","Weekly Consolidation (Week 9)","Phase 3: Portfolio & Risk",null,"Night 63 (Feb 16)","Portfolio CAPM/Sharpe/beta sums + M&A wrap-up"],
+  ["67RD","Portfolio Management","Phase 3: Portfolio & Risk","2:54:25","Night 64 (Feb 17)",""],
+  ["68RD","Portfolio Management","Phase 3: Portfolio & Risk","3:00:25","Night 65 (Feb 18)",""],
+  ["69RD","Portfolio Management","Phase 3: Portfolio & Risk","2:56:54","Night 66 (Feb 19)",""],
+  ["70RD","Portfolio Management","Phase 3: Portfolio & Risk","2:55:33","Night 67 (Feb 20)",""],
+  ["71RD","Portfolio Management","Phase 3: Portfolio & Risk","2:55:24","Night 68 (Feb 21)",""],
+  ["72RD","Portfolio Management","Phase 3: Portfolio & Risk","2:57:54","Night 69 (Feb 22)",""],
+  ["WC-10","Weekly Consolidation (Week 10)","Phase 3: Portfolio & Risk",null,"Night 70 (Feb 23)","Portfolio variance/covariance matrix drill + 2 Bond sums"],
+  ["73RD","Portfolio Management","Phase 3: Portfolio & Risk","3:00:04","Night 71 (Feb 24)",""],
+  ["74RD","Portfolio Management","Phase 3: Portfolio & Risk","2:54:22","Night 72 (Feb 25)",""],
+  ["75RD","Portfolio Management","Phase 3: Portfolio & Risk","2:53:40","Night 73 (Feb 26)",""],
+  ["75ARD","Portfolio Management","Phase 3: Portfolio & Risk","0:52:49","Night 74 (Feb 27)",""],
+  ["76RD","Project Beta","Phase 3: Portfolio & Risk","2:45:05","Night 75 (Feb 28)",""],
+  ["77RD","Derivatives","Phase 4: Derivatives & IRRM","2:17:47","Night 76 (Mar 01)",""],
+  ["WC-11","Weekly Consolidation (Week 11)","Phase 3: Portfolio & Risk",null,"Night 77 (Mar 02)","Portfolio + Project Beta ICAI RTP drill"],
+  ["78RD","Derivatives","Phase 4: Derivatives & IRRM","2:23:40","Night 78 (Mar 03)",""],
+  ["79RD","Derivatives","Phase 4: Derivatives & IRRM","2:57:25","Night 79 (Mar 04)",""],
+  ["80RD","Derivatives","Phase 4: Derivatives & IRRM","2:27:12","Night 80 (Mar 05)",""],
+  ["81RD","Derivatives","Phase 4: Derivatives & IRRM","2:26:42","Night 81 (Mar 06)",""],
+  ["82RD","Derivatives","Phase 4: Derivatives & IRRM","2:25:43","Night 82 (Mar 07)",""],
+  ["83RD","Derivatives","Phase 4: Derivatives & IRRM","5:19:01","Nights 83-84 (Mar 08-09)","5+ hr marathon: split across 2 nights"],
+  ["WC-12","Weekly Consolidation (Week 12)","Phase 4: Derivatives & IRRM",null,"Night 85 (Mar 10)","Futures/Forwards & Option payoff drill + Mistake Log"],
+  ["84RD","Derivatives","Phase 4: Derivatives & IRRM","2:28:42","Night 86 (Mar 11)",""],
+  ["85RD","Derivatives","Phase 4: Derivatives & IRRM","2:22:01","Night 87 (Mar 12)",""],
+  ["86RD","Derivatives","Phase 4: Derivatives & IRRM","2:34:35","Night 88 (Mar 13)",""],
+  ["87RD","Derivatives","Phase 4: Derivatives & IRRM","2:25:40","Night 89 (Mar 14)",""],
+  ["88RD","Derivatives","Phase 4: Derivatives & IRRM","2:26:36","Night 90 (Mar 15)",""],
+  ["89RD","Derivatives","Phase 4: Derivatives & IRRM","5:47:03","Nights 91-92 (Mar 16-17)","5+ hr marathon: split across 2 nights"],
+  ["WC-13","Weekly Consolidation (Week 13)","Phase 4: Derivatives & IRRM",null,"Night 93 (Mar 18)","Black-Scholes / Binomial / Greeks closed-book drill"],
+  ["90RD","Derivatives","Phase 4: Derivatives & IRRM","2:10:07","Night 94 (Mar 19)",""],
+  ["91RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","2:26:17","Night 95 (Mar 20)",""],
+  ["92RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","5:28:15","Nights 96-97 (Mar 21-22)","5+ hr marathon: split across 2 nights"],
+  ["93RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","2:26:07","Night 98 (Mar 23)",""],
+  ["94RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","2:30:18","Night 99 (Mar 24)",""],
+  ["WC-14","Weekly Consolidation (Week 14)","Phase 4: Derivatives & IRRM",null,"Night 100 (Mar 25)","FRA / IRS / Caps-Floors drill + 2 Portfolio sums"],
+  ["95RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","6:14:21","Nights 101-102 (Mar 26-27)","6+ hr marathon: split across 2 nights"],
+  ["96RD","Interest Rate Risk Management","Phase 4: Derivatives & IRRM","2:10:19","Night 103 (Mar 28)",""],
+  ["97RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:19:24","Night 104 (Mar 29)",""],
+  ["98RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:35:22","Night 105 (Mar 30)",""],
+  ["99RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:22:15","Night 106 (Mar 31)",""],
+  ["WC-15","Weekly Consolidation (Week 15)","Phase 5: Capital Budgeting & Intl.",null,"Night 107 (Apr 01)","IRRM full wrap-up + Capital Budgeting probability sums"],
+  ["100RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:29:44","Night 108 (Apr 02)",""],
+  ["101RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","5:39:27","Nights 109-110 (Apr 03-04)","5+ hr marathon: split across 2 nights"],
+  ["102RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:15:16","Night 111 (Apr 05)",""],
+  ["103RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:25:35","Night 112 (Apr 06)",""],
+  ["104RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:17:17","Night 113 (Apr 07)",""],
+  ["105RD","Financial Policy and Corporate Strategy","Phase 5: Capital Budgeting & Intl.","2:19:40","Night 114 (Apr 08)",""],
+  ["WC-16","Weekly Consolidation (Week 16)","Phase 5: Capital Budgeting & Intl.",null,"Night 115 (Apr 09)","Capital Budgeting + Financial Policy ICAI RTP drill"],
+  ["106RD","Advanced Capital Budgeting Decisions","Phase 5: Capital Budgeting & Intl.","2:42:51","Night 116 (Apr 10)",""],
+  ["107RD","Risk Management","Phase 5: Capital Budgeting & Intl.","2:50:07","Night 117 (Apr 11)",""],
+  ["108RD","Risk Management","Phase 5: Capital Budgeting & Intl.","0:35:20","Night 118 (Apr 12)","Pair with 15/03/26 & 8th Apr 2026 VaR add-ons"],
+  ["109RD","Currency Options and Swaps","Phase 5: Capital Budgeting & Intl.","1:56:09","Night 119 (Apr 13)",""],
+  ["110RD","Currency Options and Swaps","Phase 5: Capital Budgeting & Intl.","5:23:50","Nights 120-121 (Apr 14-15)","5+ hr marathon: split across 2 nights"],
+  ["111RD","Currency Options and Swaps","Phase 5: Capital Budgeting & Intl.","1:45:17","Night 122 (Apr 16)",""],
+  ["WC-17","Weekly Consolidation (Week 17)","Phase 5: Capital Budgeting & Intl.",null,"Night 123 (Apr 17)","Currency Options & Swaps + VaR drill + Mistake Log"],
+  ["112RD","International Financial Management","Phase 5: Capital Budgeting & Intl.","1:08:28","Night 124 (Apr 18)",""],
+  ["113RD","International Financial Management","Phase 5: Capital Budgeting & Intl.","2:32:48","Night 125 (Apr 19)",""],
+  ["114RD","International Financial Management","Phase 5: Capital Budgeting & Intl.","4:54:11","Nights 126-127 (Apr 20-21)","5 hr marathon: split across 2 nights"],
+  ["WC-18","Final Syllabus Consolidation","Phase 5: Capital Budgeting & Intl.",null,"Night 128 (Apr 22)","Full LDR review + re-watch flagged lectures"]
+];
+
+const CHAPTERS_META = [
+  ["Phase 1: Foundations", "Introduction"],
+  ["Phase 1: Foundations", "Foreign Exchange Risk Management"],
+  ["Phase 1: Foundations", "Mutual Funds"],
+  ["Phase 1: Foundations", "Bond Valuation / Security Valuation"],
+  ["Phase 2: Valuations & M&A", "Equity Valuation"],
+  ["Phase 2: Valuations & M&A", "Business / Corporate Valuation"],
+  ["Phase 2: Valuations & M&A", "Mergers and Acquisitions"],
+  ["Phase 3: Portfolio & Risk", "Portfolio Management"],
+  ["Phase 3: Portfolio & Risk", "Project Beta"],
+  ["Phase 4: Derivatives & IRRM", "Derivatives"],
+  ["Phase 4: Derivatives & IRRM", "Interest Rate Risk Management"],
+  ["Phase 5: Capital Budgeting & Intl.", "Advanced Capital Budgeting Decisions"],
+  ["Phase 5: Capital Budgeting & Intl.", "Financial Policy and Corporate Strategy"],
+  ["Phase 5: Capital Budgeting & Intl.", "Risk Management"],
+  ["Phase 5: Capital Budgeting & Intl.", "Currency Options and Swaps"],
+  ["Phase 5: Capital Budgeting & Intl.", "International Financial Management"]
+];
+
+const PHASE_BADGES = {
+  "Phase 1: Foundations": "bg-sky-100 text-sky-800",
+  "Phase 2: Valuations & M&A": "bg-purple-100 text-purple-800",
+  "Phase 3: Portfolio & Risk": "bg-teal-100 text-teal-800",
+  "Phase 4: Derivatives & IRRM": "bg-orange-100 text-orange-800",
+  "Phase 5: Capital Budgeting & Intl.": "bg-pink-100 text-pink-800"
+};
+
+function toHours15x(durStr) {
+  if (!durStr) return 0;
+  const [h, m, s] = durStr.split(":").map(Number);
+  return (h + m / 60 + s / 3600) / 1.5;
+}
+
+function defaultState() {
+  const lectures = {};
+  SEED_ENTRIES.forEach(([id]) => {
+    lectures[id] = { status: "Not Started", start: "", finish: "", qs: "", clarity: "", ldr: "Pending", notes: "" };
+  });
+  const chapters = {};
+  CHAPTERS_META.forEach(([, chap]) => {
+    chapters[chap] = { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
+  });
+  return {
+    lectures,
+    chapters,
+    mistakes: [
+      {
+        id: "m_ex",
+        date: "2026-12-17",
+        chapter: "Foreign Exchange Risk Management",
+        ref: "3RD / ICAI Illus. 4",
+        type: "Forex Quote/Sign",
+        wrong: "Inverted bid/ask spread when converting home currency to FC",
+        rule: "[Example] Customer buys FC = Bank sells at Ask (higher rate)."
+      }
+    ]
+  };
+}
+
+let state = defaultState();
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (parsed && parsed.lectures && parsed.chapters) state = parsed;
+  }
+} catch (e) {}
+
+const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
+let syncCfg = { url: "", key: "" };
+try {
+  const sc = localStorage.getItem(SYNC_CFG_KEY);
+  if (sc) syncCfg = JSON.parse(sc);
+} catch (e) {}
+
+function setSyncStatus(status, label) {
+  const dot = document.getElementById("syncDot");
+  const lbl = document.getElementById("syncLabel");
+  if (!dot || !lbl) return;
+  const colors = { idle: "bg-slate-400", syncing: "bg-amber-400", ok: "bg-emerald-500", err: "bg-rose-500" };
+  dot.className = "w-2 h-2 rounded-full " + (colors[status] || "bg-slate-400");
+  lbl.textContent = label;
+}
+
+function getSyncEndpoint() {
+  if (!syncCfg.url || !syncCfg.key) return null;
+  const base = syncCfg.url.trim().replace(/\/+$/, "");
+  const cleanKey = syncCfg.key.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!base.startsWith("https://") || !cleanKey) return null;
+  return `${base}/afm_tracker/${cleanKey}.json`;
+}
+
+let _pushTimer = null;
+async function pushToCloud() {
+  const endpoint = getSyncEndpoint();
+  if (!endpoint) return;
+  setSyncStatus("syncing", "Syncing...");
+  try {
+    const res = await fetch(endpoint, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state)
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    setSyncStatus("ok", "Synced");
+  } catch (e) {
+    setSyncStatus("err", "Sync Error");
+  }
+}
+
+async function pullFromCloud(silent) {
+  const endpoint = getSyncEndpoint();
+  if (!endpoint) return false;
+  setSyncStatus("syncing", "Syncing...");
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const cloud = await res.json();
+    if (cloud && cloud.lectures && cloud.chapters) {
+      if (!state.updatedAt || (cloud.updatedAt && cloud.updatedAt >= state.updatedAt)) {
+        state = cloud;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        switchTab(currentTab);
+      }
+      setSyncStatus("ok", "Synced");
+      if (!silent) showToast("Pulled latest data from cloud!");
+      return true;
+    } else {
+      await pushToCloud();
+      if (!silent) showToast("Initialized cloud with local data!");
+      return true;
+    }
+  } catch (e) {
+    setSyncStatus("err", "Sync Error");
+    if (!silent) showToast("Cloud sync failed — check DB URL & rules.");
+    return false;
+  }
+}
+
+function saveState() {
+  state.updatedAt = Date.now();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  if (getSyncEndpoint()) {
+    clearTimeout(_pushTimer);
+    _pushTimer = setTimeout(pushToCloud, 600);
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2400);
+}
+
+// ── Navigation ──
+let currentTab = "dashboard";
+let phaseFilter = "ALL";
+let chapterChartInstance = null;
+
+function switchTab(tab) {
+  currentTab = tab;
+  ["dashboard", "lectures", "mistakes"].forEach(t => {
+    document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+  });
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle("tab-active", active);
+    btn.classList.toggle("text-slate-600", !active);
+  });
+  if (tab === "dashboard") renderDashboard();
+  if (tab === "lectures") renderLectures();
+  if (tab === "mistakes") renderMistakes();
+}
+
+document.getElementById("mainNav").addEventListener("click", e => {
+  const btn = e.target.closest(".nav-btn");
+  if (btn) switchTab(btn.dataset.tab);
+});
+
+document.getElementById("jumpToLecturesBtn").addEventListener("click", () => switchTab("lectures"));
+
+// ── Dashboard Render ──
+function renderDashboard() {
+  let lecDone = 0, wcDone = 0, hrsDone = 0, hrsTotal = 0, qsTotal = 0, rewatchCount = 0;
+  let minStart = null, maxFinish = null;
+
+  SEED_ENTRIES.forEach(([id, , , dur]) => {
+    const st = state.lectures[id] || {};
+    const h15 = toHours15x(dur);
+    if (id.endsWith("RD")) {
+      hrsTotal += h15;
+      if (st.status === "Completed") {
+        lecDone++;
+        hrsDone += h15;
+      }
+    } else {
+      if (st.status === "Completed") wcDone++;
+    }
+    qsTotal += Number(st.qs) || 0;
+    if (Number(st.clarity) > 0 && Number(st.clarity) <= 2) rewatchCount++;
+    if (st.start && (!minStart || st.start < minStart)) minStart = st.start;
+    if (st.finish && (!maxFinish || st.finish > maxFinish)) maxFinish = st.finish;
+  });
+
+  document.getElementById("navBadge").textContent = `${lecDone}/115`;
+  document.getElementById("kpiLectures").textContent = lecDone;
+  document.getElementById("kpiWcSub").textContent = `${wcDone} / 18 Weekly Consolidations`;
+  document.getElementById("kpiHours").textContent = hrsDone.toFixed(1);
+  const pctHrs = hrsTotal > 0 ? (hrsDone / hrsTotal) * 100 : 0;
+  document.getElementById("kpiHoursBar").style.width = `${pctHrs.toFixed(1)}%`;
+  document.getElementById("kpiQuestions").textContent = qsTotal.toLocaleString();
+  document.getElementById("kpiRewatchSub").textContent = `${rewatchCount} flagged for Re-Watch`;
+
+  // Pace projection
+  let projStr = "2027-04-22";
+  let paceText = "Baseline: 2027-04-22 (~1.7 hrs/night)";
+  if (hrsDone > 0 && minStart && maxFinish) {
+    const days = Math.max(1, Math.round((new Date(maxFinish) - new Date(minStart)) / 86400000) + 1);
+    const rate = Math.max(0.4, hrsDone / days);
+    const remDays = Math.round((hrsTotal - hrsDone) / rate);
+    const projDate = new Date();
+    projDate.setDate(projDate.getDate() + remDays);
+    projStr = projDate.toISOString().slice(0, 10);
+    paceText = `Current pace: ${rate.toFixed(2)} hrs/night`;
+  }
+  document.getElementById("kpiProjected").textContent = projStr;
+  document.getElementById("kpiPaceSub").textContent = paceText;
+
+  // Tonight's Mission
+  const pending = SEED_ENTRIES.filter(([id]) => (state.lectures[id] || {}).status !== "Completed");
+  const tonightEl = document.getElementById("tonightList");
+  if (pending.length === 0) {
+    document.getElementById("tonightNightLabel").textContent = "All Complete!";
+    tonightEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Congratulations! You've completed all 115 lectures and 18 Weekly Consolidations.</div>`;
+  } else {
+    const targetNight = pending[0][4];
+    document.getElementById("tonightNightLabel").textContent = targetNight;
+    const tonightItems = pending.filter(item => item[4] === targetNight).slice(0, 3);
+    tonightEl.innerHTML = tonightItems.map(([id, chap, phase, dur, , note]) => {
+      const isWc = id.startsWith("WC-");
+      const h15 = dur ? `${toHours15x(dur).toFixed(2)}h @ 1.5x` : "2.5h Practice & LDR";
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${isWc ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${id}</span>
+            <div>
+              <div class="text-xs font-bold text-slate-900">${chap}</div>
+              <div class="text-[11px] text-slate-500">${phase} • ${h15}${note ? ' • ' + note : ''}</div>
+            </div>
+          </div>
+          <button type="button" data-quick-done="${id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Mark Done
+          </button>
+        </div>`;
+    }).join("");
+  }
+
+  // Chapter Table & Chart Data
+  const labels = [], doneArr = [], remArr = [];
+  const tbody = document.getElementById("chapterTableBody");
+  tbody.innerHTML = CHAPTERS_META.map(([phase, chap]) => {
+    const chLecs = SEED_ENTRIES.filter(([id, c]) => id.endsWith("RD") && c === chap);
+    const total = chLecs.length;
+    let done = 0, hrsLeft = 0, qs = 0;
+    chLecs.forEach(([id, , , dur]) => {
+      const st = state.lectures[id] || {};
+      if (st.status === "Completed") done++;
+      else hrsLeft += toHours15x(dur);
+      qs += Number(st.qs) || 0;
+    });
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    labels.push(chap.length > 24 ? chap.slice(0, 22) + "…" : chap);
+    doneArr.push(done);
+    remArr.push(total - done);
+
+    const chState = state.chapters[chap] || { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
+    const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
+
+    return `
+      <tr class="hover:bg-slate-50/80">
+        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeCls}">${phase}</span></td>
+        <td class="py-2.5 px-3 font-medium text-slate-900">${chap}</td>
+        <td class="py-2.5 px-3 text-right font-semibold">${done} / ${total}</td>
+        <td class="py-2.5 px-3">
+          <div class="flex items-center gap-1.5">
+            <div class="flex-1 bg-slate-100 rounded-full h-1.5"><div class="bg-emerald-500 h-1.5 rounded-full" style="width:${pct}%"></div></div>
+            <span class="text-[11px] text-slate-600 w-8 text-right">${pct}%</span>
+          </div>
+        </td>
+        <td class="py-2.5 px-3 text-right text-slate-600">${hrsLeft.toFixed(1)}h</td>
+        <td class="py-2.5 px-3 text-right font-medium text-slate-800">${qs}</td>
+        <td class="py-2.5 px-3 text-center">
+          <select data-chap="${chap}" data-field="difficulty" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white">
+            <option value="" ${chState.difficulty === "" ? "selected" : ""}>Rate...</option>
+            <option value="1 - Easy" ${chState.difficulty === "1 - Easy" ? "selected" : ""}>1 - Easy</option>
+            <option value="2 - Moderate" ${chState.difficulty === "2 - Moderate" ? "selected" : ""}>2 - Moderate</option>
+            <option value="3 - Challenging" ${chState.difficulty === "3 - Challenging" ? "selected" : ""}>3 - Challenging</option>
+            <option value="4 - Hard" ${chState.difficulty === "4 - Hard" ? "selected" : ""}>4 - Hard</option>
+            <option value="5 - Very Hard" ${chState.difficulty === "5 - Very Hard" ? "selected" : ""}>5 - Very Hard</option>
+          </select>
+        </td>
+        <td class="py-2.5 px-3 text-center">
+          <select data-chap="${chap}" data-field="icai" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 ${chState.icai === 'Done' ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'bg-white'}">
+            <option value="Not Started" ${chState.icai === "Not Started" ? "selected" : ""}>Not Started</option>
+            <option value="In Progress" ${chState.icai === "In Progress" ? "selected" : ""}>In Progress</option>
+            <option value="Done" ${chState.icai === "Done" ? "selected" : ""}>Done</option>
+          </select>
+        </td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev1" value="${chState.rev1 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev2" value="${chState.rev2 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev3" value="${chState.rev3 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+      </tr>`;
+  }).join("");
+
+  // Chart.js Render
+  const ctx = document.getElementById("chapterChart").getContext("2d");
+  if (chapterChartInstance) chapterChartInstance.destroy();
+  chapterChartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Completed", data: doneArr, backgroundColor: "#10b981", borderRadius: 4 },
+        { label: "Remaining", data: remArr, backgroundColor: "#e2e8f0", borderRadius: 4 }
+      ]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { color: "#f1f5f9" }, ticks: { font: { size: 11 } } },
+        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+      },
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+}
+
+document.getElementById("tonightList").addEventListener("click", e => {
+  const btn = e.target.closest("[data-quick-done]");
+  if (!btn) return;
+  const id = btn.dataset.quickDone;
+  const today = new Date().toISOString().slice(0, 10);
+  const st = state.lectures[id];
+  st.status = "Completed";
+  if (!st.start) st.start = today;
+  if (!st.finish) st.finish = today;
+  saveState();
+  if (typeof confetti === "function") confetti({ particleCount: 45, spread: 55, origin: { y: 0.7 } });
+  showToast(`Marked ${id} as Completed!`);
+  renderDashboard();
+});
+
+document.getElementById("chapterTableBody").addEventListener("change", e => {
+  const el = e.target.closest(".chap-input");
+  if (!el) return;
+  const chap = el.dataset.chap;
+  const field = el.dataset.field;
+  state.chapters[chap][field] = el.value;
+  saveState();
+  showToast(`Updated ${chap}`);
+  if (field === "icai") renderDashboard();
+});
+
+// ── Lecture Tracker Render ──
+function renderLectures() {
+  const q = document.getElementById("lecSearch").value.trim().toLowerCase();
+  const sFilter = document.getElementById("statusFilter").value;
+
+  const rows = SEED_ENTRIES.filter(([id, chap, phase, , night, note]) => {
+    const st = state.lectures[id] || {};
+    if (phaseFilter === "WC" && !id.startsWith("WC-")) return false;
+    if (phaseFilter !== "ALL" && phaseFilter !== "WC" && phase !== phaseFilter) return false;
+    if (sFilter === "REWATCH" && !(Number(st.clarity) > 0 && Number(st.clarity) <= 2)) return false;
+    if (sFilter !== "ALL" && sFilter !== "REWATCH" && st.status !== sFilter) return false;
+    if (q) {
+      const hay = `${id} ${chap} ${phase} ${night} ${note} ${st.notes || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById("lectureTableBody");
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500">No lectures match your current filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(([id, chap, phase, dur, night, defaultNote]) => {
+    const isWc = id.startsWith("WC-");
+    const st = state.lectures[id] || {};
+    const h15 = dur ? toHours15x(dur).toFixed(2) : "—";
+    const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
+    const rewatch = Number(st.clarity) > 0 && Number(st.clarity) <= 2;
+    const statusCls = st.status === "Completed" ? "bg-emerald-100 text-emerald-800 border-emerald-200" : (st.status === "In Progress" ? "bg-sky-100 text-sky-800 border-sky-200" : "bg-slate-50 text-slate-700 border-slate-200");
+
+    return `
+      <tr class="${isWc ? 'bg-amber-50/80' : 'hover:bg-slate-50'}">
+        <td class="py-2 px-2.5 font-bold ${isWc ? 'text-amber-800' : 'text-indigo-700'} whitespace-nowrap">${id}</td>
+        <td class="py-2 px-2.5">
+          <div class="font-semibold text-slate-900">${chap}</div>
+          <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold ${badgeCls}">${phase}</span>
+        </td>
+        <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${night}</td>
+        <td class="py-2 px-2.5 text-right font-mono text-slate-700">${h15}</td>
+        <td class="py-2 px-2.5 text-center">
+          <select data-id="${id}" data-field="status" class="lec-input text-[11px] font-semibold rounded-lg border px-2 py-1 ${statusCls}">
+            <option value="Not Started" ${st.status === "Not Started" ? "selected" : ""}>Not Started</option>
+            <option value="In Progress" ${st.status === "In Progress" ? "selected" : ""}>In Progress</option>
+            <option value="Completed" ${st.status === "Completed" ? "selected" : ""}>Completed</option>
+          </select>
+        </td>
+        <td class="py-2 px-2.5 text-center"><input type="date" data-id="${id}" data-field="start" value="${st.start || ''}" class="lec-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2 px-2.5 text-center"><input type="date" data-id="${id}" data-field="finish" value="${st.finish || ''}" class="lec-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2 px-2.5 text-right"><input type="number" min="0" data-id="${id}" data-field="qs" value="${st.qs || ''}" placeholder="0" class="lec-input w-14 text-right text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2 px-2.5 text-center whitespace-nowrap">
+          <select data-id="${id}" data-field="clarity" class="lec-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white">
+            <option value="" ${st.clarity === "" ? "selected" : ""}>—</option>
+            <option value="1" ${st.clarity === "1" ? "selected" : ""}>1 (Hard)</option>
+            <option value="2" ${st.clarity === "2" ? "selected" : ""}>2 (Weak)</option>
+            <option value="3" ${st.clarity === "3" ? "selected" : ""}>3 (OK)</option>
+            <option value="4" ${st.clarity === "4" ? "selected" : ""}>4 (Good)</option>
+            <option value="5" ${st.clarity === "5" ? "selected" : ""}>5 (Clear)</option>
+          </select>
+          ${rewatch ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">RE-WATCH</span>' : ''}
+        </td>
+        <td class="py-2 px-2.5 text-center">
+          <select data-id="${id}" data-field="ldr" class="lec-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white">
+            <option value="Pending" ${st.ldr === "Pending" ? "selected" : ""}>Pending</option>
+            <option value="Yes" ${st.ldr === "Yes" ? "selected" : ""}>Yes</option>
+            <option value="No" ${st.ldr === "No" ? "selected" : ""}>No</option>
+          </select>
+        </td>
+        <td class="py-2 px-2.5"><input type="text" data-id="${id}" data-field="notes" value="${(st.notes || defaultNote || '').replace(/"/g, '&quot;')}" placeholder="Notes / formulas..." class="lec-input w-44 text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white" /></td>
+      </tr>`;
+  }).join("");
+}
+
+document.getElementById("lecSearch").addEventListener("input", renderLectures);
+document.getElementById("statusFilter").addEventListener("change", renderLectures);
+document.getElementById("phaseFilterBar").addEventListener("click", e => {
+  const pill = e.target.closest(".phase-pill");
+  if (!pill) return;
+  phaseFilter = pill.dataset.phase;
+  document.querySelectorAll(".phase-pill").forEach(p => {
+    p.classList.toggle("ring-2", p === pill);
+    p.classList.toggle("ring-slate-900", p === pill);
+  });
+  renderLectures();
+});
+
+document.getElementById("lectureTableBody").addEventListener("change", e => {
+  const el = e.target.closest(".lec-input");
+  if (!el) return;
+  const id = el.dataset.id;
+  const field = el.dataset.field;
+  const st = state.lectures[id];
+  st[field] = el.value;
+  if (field === "status") {
+    const today = new Date().toISOString().slice(0, 10);
+    if (el.value === "In Progress" && !st.start) st.start = today;
+    if (el.value === "Completed") {
+      if (!st.start) st.start = today;
+      if (!st.finish) st.finish = today;
+      if (typeof confetti === "function") confetti({ particleCount: 35, spread: 50, origin: { y: 0.75 } });
+    }
+    renderLectures();
+  }
+  if (field === "clarity") renderLectures();
+  saveState();
+});
+
+// ── Mistake & Trap Log ──
+function populateChapterSelect() {
+  const sel = document.getElementById("errChapter");
+  sel.innerHTML = CHAPTERS_META.map(([, c]) => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("errDate").value = new Date().toISOString().slice(0, 10);
+}
+
+function renderMistakes() {
+  document.getElementById("mistakeCount").textContent = state.mistakes.length;
+  const tbody = document.getElementById("mistakeTableBody");
+  if (state.mistakes.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No mistakes logged yet. Add your first exam trap above!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.mistakes.map(m => `
+    <tr class="hover:bg-fuchsia-50/40">
+      <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${m.date}</td>
+      <td class="py-2.5 px-3 font-medium text-slate-900">${m.chapter}</td>
+      <td class="py-2.5 px-3 text-slate-700">${m.ref}</td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-fuchsia-100 text-fuchsia-800">${m.type}</span></td>
+      <td class="py-2.5 px-3 text-slate-700">${m.wrong}</td>
+      <td class="py-2.5 px-3 font-medium text-emerald-800">${m.rule}</td>
+      <td class="py-2.5 px-3 text-center">
+        <button type="button" data-del-mistake="${m.id}" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1">✕</button>
+      </td>
+    </tr>`).join("");
+}
+
+document.getElementById("mistakeForm").addEventListener("submit", e => {
+  e.preventDefault();
+  state.mistakes.unshift({
+    id: "m_" + Date.now(),
+    date: document.getElementById("errDate").value,
+    chapter: document.getElementById("errChapter").value,
+    ref: document.getElementById("errRef").value.trim(),
+    type: document.getElementById("errType").value,
+    wrong: document.getElementById("errWrong").value.trim(),
+    rule: document.getElementById("errRule").value.trim()
+  });
+  saveState();
+  e.target.reset();
+  document.getElementById("errDate").value = new Date().toISOString().slice(0, 10);
+  renderMistakes();
+  showToast("Mistake logged!");
+});
+
+document.getElementById("mistakeTableBody").addEventListener("click", e => {
+  const btn = e.target.closest("[data-del-mistake]");
+  if (!btn) return;
+  state.mistakes = state.mistakes.filter(m => m.id !== btn.dataset.delMistake);
+  saveState();
+  renderMistakes();
+});
+
+// ── Nightly Study Timer ──
+let timerSeconds = 110 * 60;
+let timerInterval = null;
+
+function updateTimerDisplay() {
+  const h = String(Math.floor(timerSeconds / 3600)).padStart(2, "0");
+  const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, "0");
+  const s = String(timerSeconds % 60).padStart(2, "0");
+  document.getElementById("timerDisplay").textContent = `${h}:${m}:${s}`;
+}
+
+document.querySelectorAll(".timer-preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerSeconds = Number(btn.dataset.mins) * 60;
+    document.getElementById("timerPhaseLabel").textContent = btn.dataset.label;
+    document.getElementById("timerToggleBtn").textContent = "Start Session";
+    document.querySelectorAll(".timer-preset").forEach(b => {
+      b.classList.toggle("bg-indigo-600", b === btn);
+      b.classList.toggle("bg-slate-800", b !== btn);
+    });
+    updateTimerDisplay();
+  });
+});
+
+document.getElementById("timerToggleBtn").addEventListener("click", () => {
+  const btn = document.getElementById("timerToggleBtn");
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    btn.textContent = "Resume Session";
+  } else {
+    btn.textContent = "Pause";
+    timerInterval = setInterval(() => {
+      if (timerSeconds > 0) {
+        timerSeconds--;
+        updateTimerDisplay();
+      } else {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "Start Session";
+        showToast("Study block complete!");
+      }
+    }, 1000);
+  }
+});
+
+document.getElementById("timerResetBtn").addEventListener("click", () => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerSeconds = 110 * 60;
+  document.getElementById("timerToggleBtn").textContent = "Start Session";
+  updateTimerDisplay();
+});
+
+// ── Export / Import / Reset ──
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "afm_tracker_backup.json";
+  a.click();
+  showToast("Backup exported!");
+});
+
+document.getElementById("importInput").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed && parsed.lectures && parsed.chapters) {
+        state = parsed;
+        saveState();
+        switchTab(currentTab);
+        showToast("Backup imported!");
+      } else {
+        showToast("Invalid backup file.");
+      }
+    } catch (err) {
+      showToast("Could not parse JSON.");
+    }
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  document.getElementById("confirmModal").classList.remove("hidden");
+});
+document.getElementById("cancelResetBtn").addEventListener("click", () => {
+  document.getElementById("confirmModal").classList.add("hidden");
+});
+document.getElementById("confirmResetBtn").addEventListener("click", () => {
+  state = defaultState();
+  saveState();
+  document.getElementById("confirmModal").classList.add("hidden");
+  switchTab(currentTab);
+  showToast("Tracker reset to defaults.");
+});
+
+// ── Cloud Sync Modal Controls ──
+document.getElementById("syncBtn").addEventListener("click", () => {
+  document.getElementById("syncUrlInput").value = syncCfg.url || "";
+  document.getElementById("syncKeyInput").value = syncCfg.key || "";
+  document.getElementById("syncModal").classList.remove("hidden");
+});
+document.getElementById("closeSyncBtn").addEventListener("click", () => {
+  document.getElementById("syncModal").classList.add("hidden");
+});
+document.getElementById("saveSyncBtn").addEventListener("click", async () => {
+  const url = document.getElementById("syncUrlInput").value.trim();
+  const key = document.getElementById("syncKeyInput").value.trim();
+  if (!url.startsWith("https://") || !key) {
+    showToast("Enter a valid https:// Firebase URL and Sync Key.");
+    return;
+  }
+  syncCfg = { url, key };
+  try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg)); } catch (e) {}
+  document.getElementById("syncModal").classList.add("hidden");
+  await pullFromCloud(false);
+});
+document.getElementById("pullSyncBtn").addEventListener("click", async () => {
+  const url = document.getElementById("syncUrlInput").value.trim();
+  const key = document.getElementById("syncKeyInput").value.trim();
+  if (url && key) {
+    syncCfg = { url, key };
+    try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg)); } catch (e) {}
+  }
+  await pullFromCloud(false);
+});
+document.getElementById("disconnectSyncBtn").addEventListener("click", () => {
+  syncCfg = { url: "", key: "" };
+  try { localStorage.removeItem(SYNC_CFG_KEY); } catch (e) {}
+  setSyncStatus("idle", "Cloud Sync");
+  document.getElementById("syncModal").classList.add("hidden");
+  showToast("Disconnected from cloud sync.");
+});
+
+// Init
+populateChapterSelect();
+updateTimerDisplay();
+renderDashboard();
+if (typeof lucide !== "undefined") lucide.createIcons();
+if (getSyncEndpoint()) { pullFromCloud(true); }
+</script>
+</body>
+</html>
