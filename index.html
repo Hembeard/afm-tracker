@@ -11,12 +11,55 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem("ca_final_afm_theme_v1") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
-    .tab-active { background: linear-gradient(135deg, #4f46e5, #0d9488); color: #ffffff; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; transition: background-color 0.2s ease, color 0.2s ease; }
+    .tab-active { background: linear-gradient(135deg, #4f46e5, #0d9488); color: #ffffff !important; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
     .glass-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Dark Theme */
+    html.dark { color-scheme: dark; }
+    html.dark body { background: #0b1120; color: #e2e8f0; }
+    html.dark header { background: rgba(15, 23, 42, 0.92) !important; border-color: #1e293b !important; }
+    html.dark .glass-card { background: #111827 !important; border-color: #1f2937 !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+    html.dark #tonightMissionCard { background: linear-gradient(135deg, rgba(49, 46, 129, 0.35), rgba(17, 24, 39, 0.96), rgba(19, 78, 74, 0.3)) !important; }
+    html.dark .tonight-item { background: #0f172a !important; border-color: #334155 !important; }
+    html.dark #mainNav { background: #1e293b !important; }
+    html.dark .nav-btn:not(.tab-active) { color: #cbd5e1 !important; }
+    html.dark .nav-btn:not(.tab-active):hover { color: #ffffff !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .border-slate-200, html.dark .border-slate-100, html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1f2937 !important; }
+    html.dark .bg-slate-50 { background-color: #0f172a !important; }
+    html.dark .bg-slate-100 { background-color: #1e293b !important; }
+    html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-50\/80:hover { background-color: rgba(30, 41, 59, 0.65) !important; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
+    html.dark .wc-row { background-color: rgba(120, 53, 15, 0.25) !important; }
+    html.dark .wc-row .text-amber-800 { color: #fbbf24 !important; }
+    html.dark .text-indigo-700 { color: #a5b4fc !important; }
+    html.dark .text-teal-700 { color: #5eead4 !important; }
+    html.dark .text-amber-700 { color: #fcd34d !important; }
+    html.dark .text-emerald-700, html.dark .text-emerald-800 { color: #6ee7b7 !important; }
+    html.dark .text-rose-600, html.dark .text-rose-700 { color: #fda4af !important; }
+    html.dark input, html.dark select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    html.dark input::placeholder { color: #64748b !important; }
+    html.dark #confirmModal > div, html.dark #syncModal > div, html.dark #settingsModal > div { background-color: #111827 !important; border: 1px solid #334155; color: #f1f5f9 !important; }
+    html.dark #syncErrorBox { background-color: rgba(136, 19, 55, 0.35) !important; border-color: #9f1239 !important; color: #fecdd3 !important; }
+    html.dark #toast { background-color: #f8fafc !important; color: #0f172a !important; }
+    html.dark ::-webkit-scrollbar-thumb { background: #475569; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -30,7 +73,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">CA Final AFM Nightly Tracker</h1>
-          <p class="text-xs text-slate-500">Prof. Rahul Danait (Eng) • 11:00/11:30 PM – 2:00 AM</p>
+          <p id="headerSubtitle" class="text-xs text-slate-500">Prof. Rahul Danait (Eng) • 11:00/11:30 PM – 2:00 AM</p>
         </div>
       </div>
 
@@ -47,6 +90,14 @@
       </nav>
 
       <div class="flex items-center gap-2">
+        <button type="button" id="settingsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Customize Start Date, Timings & Speed">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+        <button type="button" id="themeToggleBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Toggle Light / Dark Theme">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">Dark</span>
+        </button>
         <button type="button" id="syncBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5" title="Cloud Sync Settings">
           <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="syncLabel">Cloud Sync</span>
@@ -86,12 +137,12 @@
 
         <div class="glass-card p-4 border-t-4 border-t-indigo-500">
           <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 uppercase tracking-wider">
-            <span>1.5x Hours Watched</span>
+            <span id="kpiSpeedTitle">1.5x Hours Watched</span>
             <i data-lucide="clock" class="w-4 h-4 text-indigo-500"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-2">
             <span id="kpiHours" class="text-2xl font-extrabold text-slate-900">0.0</span>
-            <span class="text-xs text-slate-500">/ 186.7 hrs @ 1.5x</span>
+            <span id="kpiHoursTotalLabel" class="text-xs text-slate-500">/ 186.7 hrs @ 1.5x</span>
           </div>
           <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
             <div id="kpiHoursBar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -124,7 +175,7 @@
 
       <!-- Tonight's Mission + Live Nightly Timer -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 glass-card p-5 bg-gradient-to-br from-indigo-50/70 via-white to-teal-50/70">
+        <div id="tonightMissionCard" class="lg:col-span-2 glass-card p-5 bg-gradient-to-br from-indigo-50/70 via-white to-teal-50/70">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white">TONIGHT'S MISSION</span>
@@ -146,9 +197,9 @@
             </div>
             <div id="timerDisplay" class="my-4 text-4xl font-extrabold tracking-tight font-mono text-center text-white">01:50:00</div>
             <div class="grid grid-cols-3 gap-1.5 mb-4">
-              <button type="button" data-mins="110" data-label="1.5x Video Block" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Video 110m</button>
-              <button type="button" data-mins="40" data-label="Hand Solving" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Solve 40m</button>
-              <button type="button" data-mins="15" data-label="LDR Notes" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">LDR 15m</button>
+              <button type="button" id="presetVideoBtn" data-preset="video" data-mins="110" data-label="Video Block" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Video 110m</button>
+              <button type="button" id="presetSolveBtn" data-preset="solve" data-mins="40" data-label="Hand Solving" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Solve 40m</button>
+              <button type="button" id="presetLdrBtn" data-preset="ldr" data-mins="15" data-label="LDR Notes" class="timer-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">LDR 15m</button>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -189,7 +240,7 @@
                 <th class="py-3 px-3 font-semibold">Chapter</th>
                 <th class="py-3 px-3 font-semibold text-right">Done / Total</th>
                 <th class="py-3 px-3 font-semibold w-28">Progress</th>
-                <th class="py-3 px-3 font-semibold text-right">1.5x Left</th>
+                <th id="chapHrsHeader" class="py-3 px-3 font-semibold text-right">1.5x Left</th>
                 <th class="py-3 px-3 font-semibold text-right">Qs</th>
                 <th class="py-3 px-3 font-semibold text-center">Difficulty</th>
                 <th class="py-3 px-3 font-semibold text-center">ICAI SM/RTP</th>
@@ -242,7 +293,7 @@
                 <th class="py-3 px-2.5 font-semibold">Ref #</th>
                 <th class="py-3 px-2.5 font-semibold">Phase / Chapter</th>
                 <th class="py-3 px-2.5 font-semibold">Planned Night</th>
-                <th class="py-3 px-2.5 font-semibold text-right">1.5x Hrs</th>
+                <th id="lecHrsHeader" class="py-3 px-2.5 font-semibold text-right">1.5x Hrs</th>
                 <th class="py-3 px-2.5 font-semibold text-center">Status</th>
                 <th class="py-3 px-2.5 font-semibold text-center">Start</th>
                 <th class="py-3 px-2.5 font-semibold text-center">Finish</th>
@@ -345,6 +396,59 @@
           <button type="button" id="pullSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">Pull Cloud</button>
           <button type="button" id="saveSyncBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Save &amp; Sync</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span>⚙️</span> Customize Schedule &amp; Timings
+        </h3>
+        <button type="button" id="closeSettingsBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Personalize your start date, daily study window, playback speed, and timer blocks.</p>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Start Date (Night 1)</label>
+            <input id="setStartDate" type="date" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Playback Speed</label>
+            <select id="setSpeed" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1">1.0x (Normal)</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x (Recommended)</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Daily Study Window / Timing Label</label>
+          <input id="setStudyWindow" type="text" placeholder="e.g. 11:00/11:30 PM – 2:00 AM" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Video (mins)</label>
+            <input id="setVideoMins" type="number" min="10" max="360" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Solve (mins)</label>
+            <input id="setSolveMins" type="number" min="5" max="240" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">LDR (mins)</label>
+            <input id="setLdrMins" type="number" min="5" max="120" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="resetSettingsBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Defaults</button>
+        <button type="button" id="saveSettingsBtn" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Save Settings</button>
       </div>
     </div>
   </div>
@@ -518,10 +622,87 @@ const PHASE_BADGES = {
   "Phase 5: Capital Budgeting & Intl.": "bg-pink-100 text-pink-800"
 };
 
-function toHours15x(durStr) {
+function defaultSettings() {
+  return {
+    startDate: "2026-12-16",
+    studyWindow: "11:00/11:30 PM – 2:00 AM",
+    speed: 1.5,
+    videoMins: 110,
+    solveMins: 40,
+    ldrMins: 15
+  };
+}
+
+function getSettings() {
+  if (!state.settings) state.settings = defaultSettings();
+  return Object.assign(defaultSettings(), state.settings);
+}
+
+function toHoursAtSpeed(durStr) {
   if (!durStr) return 0;
   const [h, m, s] = durStr.split(":").map(Number);
-  return (h + m / 60 + s / 3600) / 1.5;
+  const spd = Number(getSettings().speed) || 1.5;
+  return (h + m / 60 + s / 3600) / spd;
+}
+
+function formatPlannedNight(rawNight) {
+  const startStr = getSettings().startDate || "2026-12-16";
+  const m = rawNight.match(/Nights?\s+(\d+)(?:-(\d+))?/i);
+  if (!m) return rawNight;
+  const n1 = parseInt(m[1], 10);
+  const n2 = m[2] ? parseInt(m[2], 10) : null;
+  const base = new Date(startStr + "T00:00:00");
+  if (isNaN(base.getTime())) return rawNight;
+  const fmt = (offset) => {
+    const d = new Date(base);
+    d.setDate(d.getDate() + offset - 1);
+    return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+  };
+  if (n2) {
+    const d1 = fmt(n1);
+    const d2 = fmt(n2);
+    const m1 = d1.split(" ")[0], day1 = d1.split(" ")[1];
+    const m2 = d2.split(" ")[0], day2 = d2.split(" ")[1];
+    const rangeStr = m1 === m2 ? `${m1} ${day1}-${day2}` : `${d1}-${d2}`;
+    return `Nights ${n1}-${n2} (${rangeStr})`;
+  }
+  return `Night ${n1} (${fmt(n1)})`;
+}
+
+function getBaselineFinishDate() {
+  const startStr = getSettings().startDate || "2026-12-16";
+  const base = new Date(startStr + "T00:00:00");
+  if (isNaN(base.getTime())) return "2027-04-22";
+  const spd = Number(getSettings().speed) || 1.5;
+  const totalNights = Math.max(30, Math.round(128 * (1.5 / spd)));
+  base.setDate(base.getDate() + totalNights - 1);
+  return base.toISOString().slice(0, 10);
+}
+
+function applySettingsToUI() {
+  const s = getSettings();
+  const sub = document.getElementById("headerSubtitle");
+  if (sub) sub.textContent = `Prof. Rahul Danait (Eng) • ${s.studyWindow}`;
+  const spdLabel = `${s.speed}x`;
+  const kpiTitle = document.getElementById("kpiSpeedTitle");
+  if (kpiTitle) kpiTitle.textContent = `${spdLabel} Hours Watched`;
+  const chapHdr = document.getElementById("chapHrsHeader");
+  if (chapHdr) chapHdr.textContent = `${spdLabel} Left`;
+  const lecHdr = document.getElementById("lecHrsHeader");
+  if (lecHdr) lecHdr.textContent = `${spdLabel} Hrs`;
+
+  const pv = document.getElementById("presetVideoBtn");
+  const ps = document.getElementById("presetSolveBtn");
+  const pl = document.getElementById("presetLdrBtn");
+  if (pv) { pv.dataset.mins = s.videoMins; pv.dataset.label = `${spdLabel} Video Block`; pv.textContent = `Video ${s.videoMins}m`; }
+  if (ps) { ps.dataset.mins = s.solveMins; ps.textContent = `Solve ${s.solveMins}m`; }
+  if (pl) { pl.dataset.mins = s.ldrMins; pl.textContent = `LDR ${s.ldrMins}m`; }
+  if (!timerInterval) {
+    timerSeconds = Number(s.videoMins) * 60;
+    const lbl = document.getElementById("timerPhaseLabel");
+    if (lbl) lbl.textContent = `${spdLabel} Video Block`;
+    updateTimerDisplay();
+  }
 }
 
 function defaultState() {
@@ -534,6 +715,7 @@ function defaultState() {
     chapters[chap] = { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
   });
   return {
+    settings: defaultSettings(),
     lectures,
     chapters,
     mistakes: [
@@ -560,7 +742,7 @@ try {
 } catch (e) {}
 
 const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
-let syncCfg = { url: "https://afm-nightly-tracker-default-rtdb.asia-southeast1.firebasedatabase.app", key: "afm-nov28-7492" };
+let syncCfg = { url: "https://afm-nightly-tracker-default-rtdb.asia-southeast1.firebasedatabase.app", key: "" };
 try {
   const sc = localStorage.getItem(SYNC_CFG_KEY);
   if (sc) syncCfg = JSON.parse(sc);
@@ -657,6 +839,7 @@ async function pullFromCloud(silent) {
       if (!state.updatedAt || (cloud.updatedAt && cloud.updatedAt >= state.updatedAt)) {
         state = cloud;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        applySettingsToUI();
         switchTab(currentTab);
       }
       setSyncStatus("ok", "Synced");
@@ -734,7 +917,7 @@ function renderDashboard() {
 
   SEED_ENTRIES.forEach(([id, , , dur]) => {
     const st = state.lectures[id] || {};
-    const h15 = toHours15x(dur);
+    const h15 = toHoursAtSpeed(dur);
     if (id.endsWith("RD")) {
       hrsTotal += h15;
       if (st.status === "Completed") {
@@ -754,14 +937,17 @@ function renderDashboard() {
   document.getElementById("kpiLectures").textContent = lecDone;
   document.getElementById("kpiWcSub").textContent = `${wcDone} / 18 Weekly Consolidations`;
   document.getElementById("kpiHours").textContent = hrsDone.toFixed(1);
+  const totLbl = document.getElementById("kpiHoursTotalLabel");
+  if (totLbl) totLbl.textContent = `/ ${hrsTotal.toFixed(1)} hrs @ ${getSettings().speed}x`;
   const pctHrs = hrsTotal > 0 ? (hrsDone / hrsTotal) * 100 : 0;
   document.getElementById("kpiHoursBar").style.width = `${pctHrs.toFixed(1)}%`;
   document.getElementById("kpiQuestions").textContent = qsTotal.toLocaleString();
   document.getElementById("kpiRewatchSub").textContent = `${rewatchCount} flagged for Re-Watch`;
 
   // Pace projection
-  let projStr = "2027-04-22";
-  let paceText = "Baseline: 2027-04-22 (~1.7 hrs/night)";
+  const baseFinish = getBaselineFinishDate();
+  let projStr = baseFinish;
+  let paceText = `Baseline: ${baseFinish} (${getSettings().speed}x plan)`;
   if (hrsDone > 0 && minStart && maxFinish) {
     const days = Math.max(1, Math.round((new Date(maxFinish) - new Date(minStart)) / 86400000) + 1);
     const rate = Math.max(0.4, hrsDone / days);
@@ -782,13 +968,14 @@ function renderDashboard() {
     tonightEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Congratulations! You've completed all 115 lectures and 18 Weekly Consolidations.</div>`;
   } else {
     const targetNight = pending[0][4];
-    document.getElementById("tonightNightLabel").textContent = targetNight;
+    const targetNightFormatted = formatPlannedNight(targetNight);
+    document.getElementById("tonightNightLabel").textContent = targetNightFormatted;
     const tonightItems = pending.filter(item => item[4] === targetNight).slice(0, 3);
     tonightEl.innerHTML = tonightItems.map(([id, chap, phase, dur, , note]) => {
       const isWc = id.startsWith("WC-");
-      const h15 = dur ? `${toHours15x(dur).toFixed(2)}h @ 1.5x` : "2.5h Practice & LDR";
+      const h15 = dur ? `${toHoursAtSpeed(dur).toFixed(2)}h @ ${getSettings().speed}x` : "Practice & LDR";
       return `
-        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
+        <div class="tonight-item flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
           <div class="flex items-center gap-2.5">
             <span class="px-2 py-0.5 rounded-md text-xs font-bold ${isWc ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${id}</span>
             <div>
@@ -804,22 +991,39 @@ function renderDashboard() {
   }
 
   // Chapter Table & Chart Data
-  const labels = [], doneArr = [], remArr = [];
+  const CHAPTER_COLORS = [
+    "#0284c7", "#2563eb", "#0d9488", "#059669",
+    "#7c3aed", "#9333ea", "#c026d3", "#14b8a6",
+    "#06b6d4", "#ea580c", "#d97706", "#db2777",
+    "#e11d48", "#4f46e5", "#65a30d", "#0891b2"
+  ];
+  const hexToRgba = (hex, alpha) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+  const labels = [], doneArr = [], remArr = [], doneColors = [], remBgColors = [], remBorderColors = [];
+  const isDark = document.documentElement.classList.contains("dark");
   const tbody = document.getElementById("chapterTableBody");
-  tbody.innerHTML = CHAPTERS_META.map(([phase, chap]) => {
+  tbody.innerHTML = CHAPTERS_META.map(([phase, chap], idx) => {
     const chLecs = SEED_ENTRIES.filter(([id, c]) => id.endsWith("RD") && c === chap);
     const total = chLecs.length;
     let done = 0, hrsLeft = 0, qs = 0;
     chLecs.forEach(([id, , , dur]) => {
       const st = state.lectures[id] || {};
       if (st.status === "Completed") done++;
-      else hrsLeft += toHours15x(dur);
+      else hrsLeft += toHoursAtSpeed(dur);
       qs += Number(st.qs) || 0;
     });
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    const chColor = CHAPTER_COLORS[idx % CHAPTER_COLORS.length];
     labels.push(chap.length > 24 ? chap.slice(0, 22) + "…" : chap);
     doneArr.push(done);
     remArr.push(total - done);
+    doneColors.push(chColor);
+    remBgColors.push(hexToRgba(chColor, isDark ? 0.30 : 0.22));
+    remBorderColors.push(hexToRgba(chColor, isDark ? 0.85 : 0.70));
 
     const chState = state.chapters[chap] || { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
     const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
@@ -827,11 +1031,11 @@ function renderDashboard() {
     return `
       <tr class="hover:bg-slate-50/80">
         <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeCls}">${phase}</span></td>
-        <td class="py-2.5 px-3 font-medium text-slate-900">${chap}</td>
+        <td class="py-2.5 px-3 font-medium text-slate-900"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${chColor}"></span>${chap}</td>
         <td class="py-2.5 px-3 text-right font-semibold">${done} / ${total}</td>
         <td class="py-2.5 px-3">
           <div class="flex items-center gap-1.5">
-            <div class="flex-1 bg-slate-100 rounded-full h-1.5"><div class="bg-emerald-500 h-1.5 rounded-full" style="width:${pct}%"></div></div>
+            <div class="flex-1 bg-slate-100 rounded-full h-1.5"><div class="h-1.5 rounded-full" style="width:${pct}%; background-color:${chColor}"></div></div>
             <span class="text-[11px] text-slate-600 w-8 text-right">${pct}%</span>
           </div>
         </td>
@@ -863,13 +1067,15 @@ function renderDashboard() {
   // Chart.js Render
   const ctx = document.getElementById("chapterChart").getContext("2d");
   if (chapterChartInstance) chapterChartInstance.destroy();
+  const tickColor = isDark ? "#cbd5e1" : "#334155";
+  const gridColor = isDark ? "#1e293b" : "#e2e8f0";
   chapterChartInstance = new Chart(ctx, {
     type: "bar",
     data: {
       labels,
       datasets: [
-        { label: "Completed", data: doneArr, backgroundColor: "#10b981", borderRadius: 4 },
-        { label: "Remaining", data: remArr, backgroundColor: "#e2e8f0", borderRadius: 4 }
+        { label: "Completed (Solid Color)", data: doneArr, backgroundColor: doneColors, borderRadius: 4 },
+        { label: "Remaining (Tinted Outline)", data: remArr, backgroundColor: remBgColors, borderColor: remBorderColors, borderWidth: 1.5, borderRadius: 4 }
       ]
     },
     options: {
@@ -877,10 +1083,15 @@ function renderDashboard() {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { stacked: true, grid: { color: "#f1f5f9" }, ticks: { font: { size: 11 } } },
-        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+        x: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { size: 11, weight: "500" } } }
       },
-      plugins: { legend: { position: "bottom" } }
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { color: tickColor, font: { size: 11 } }
+        }
+      }
     }
   });
 }
@@ -938,19 +1149,19 @@ function renderLectures() {
   tbody.innerHTML = rows.map(([id, chap, phase, dur, night, defaultNote]) => {
     const isWc = id.startsWith("WC-");
     const st = state.lectures[id] || {};
-    const h15 = dur ? toHours15x(dur).toFixed(2) : "—";
+    const h15 = dur ? toHoursAtSpeed(dur).toFixed(2) : "—";
     const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
     const rewatch = Number(st.clarity) > 0 && Number(st.clarity) <= 2;
     const statusCls = st.status === "Completed" ? "bg-emerald-100 text-emerald-800 border-emerald-200" : (st.status === "In Progress" ? "bg-sky-100 text-sky-800 border-sky-200" : "bg-slate-50 text-slate-700 border-slate-200");
 
     return `
-      <tr class="${isWc ? 'bg-amber-50/80' : 'hover:bg-slate-50'}">
+      <tr class="${isWc ? 'wc-row bg-amber-50/80' : 'hover:bg-slate-50'}">
         <td class="py-2 px-2.5 font-bold ${isWc ? 'text-amber-800' : 'text-indigo-700'} whitespace-nowrap">${id}</td>
         <td class="py-2 px-2.5">
           <div class="font-semibold text-slate-900">${chap}</div>
           <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold ${badgeCls}">${phase}</span>
         </td>
-        <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${night}</td>
+        <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${formatPlannedNight(night)}</td>
         <td class="py-2 px-2.5 text-right font-mono text-slate-700">${h15}</td>
         <td class="py-2 px-2.5 text-center">
           <select data-id="${id}" data-field="status" class="lec-input text-[11px] font-semibold rounded-lg border px-2 py-1 ${statusCls}">
@@ -1074,7 +1285,7 @@ document.getElementById("mistakeTableBody").addEventListener("click", e => {
 });
 
 // ── Nightly Study Timer ──
-let timerSeconds = 110 * 60;
+let timerSeconds = (Number(getSettings().videoMins) || 110) * 60;
 let timerInterval = null;
 
 function updateTimerDisplay() {
@@ -1124,7 +1335,7 @@ document.getElementById("timerToggleBtn").addEventListener("click", () => {
 document.getElementById("timerResetBtn").addEventListener("click", () => {
   clearInterval(timerInterval);
   timerInterval = null;
-  timerSeconds = 110 * 60;
+  timerSeconds = (Number(getSettings().videoMins) || 110) * 60;
   document.getElementById("timerToggleBtn").textContent = "Start Session";
   updateTimerDisplay();
 });
@@ -1175,6 +1386,45 @@ document.getElementById("confirmResetBtn").addEventListener("click", () => {
   showToast("Tracker reset to defaults.");
 });
 
+// ── Study Settings Modal Controls ──
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  const s = getSettings();
+  document.getElementById("setStartDate").value = s.startDate;
+  document.getElementById("setSpeed").value = String(s.speed);
+  document.getElementById("setStudyWindow").value = s.studyWindow;
+  document.getElementById("setVideoMins").value = s.videoMins;
+  document.getElementById("setSolveMins").value = s.solveMins;
+  document.getElementById("setLdrMins").value = s.ldrMins;
+  document.getElementById("settingsModal").classList.remove("hidden");
+});
+document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+  document.getElementById("settingsModal").classList.add("hidden");
+});
+document.getElementById("resetSettingsBtn").addEventListener("click", () => {
+  const d = defaultSettings();
+  document.getElementById("setStartDate").value = d.startDate;
+  document.getElementById("setSpeed").value = String(d.speed);
+  document.getElementById("setStudyWindow").value = d.studyWindow;
+  document.getElementById("setVideoMins").value = d.videoMins;
+  document.getElementById("setSolveMins").value = d.solveMins;
+  document.getElementById("setLdrMins").value = d.ldrMins;
+});
+document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+  state.settings = {
+    startDate: document.getElementById("setStartDate").value || "2026-12-16",
+    speed: Number(document.getElementById("setSpeed").value) || 1.5,
+    studyWindow: document.getElementById("setStudyWindow").value.trim() || "11:00/11:30 PM – 2:00 AM",
+    videoMins: Math.max(10, Number(document.getElementById("setVideoMins").value) || 110),
+    solveMins: Math.max(5, Number(document.getElementById("setSolveMins").value) || 40),
+    ldrMins: Math.max(5, Number(document.getElementById("setLdrMins").value) || 15)
+  };
+  saveState();
+  applySettingsToUI();
+  switchTab(currentTab);
+  document.getElementById("settingsModal").classList.add("hidden");
+  showToast("Study settings saved!");
+});
+
 // ── Cloud Sync Modal Controls ──
 document.getElementById("syncBtn").addEventListener("click", () => {
   document.getElementById("syncUrlInput").value = syncCfg.url || "";
@@ -1213,7 +1463,25 @@ document.getElementById("disconnectSyncBtn").addEventListener("click", () => {
   showToast("Disconnected from cloud sync.");
 });
 
+// ── Theme Toggle ──
+const THEME_KEY = "ca_final_afm_theme_v1";
+function syncThemeButton() {
+  const isDark = document.documentElement.classList.contains("dark");
+  const icon = document.getElementById("themeIcon");
+  const lbl = document.getElementById("themeLabel");
+  if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+  if (lbl) lbl.textContent = isDark ? "Light" : "Dark";
+}
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const isDark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
+  syncThemeButton();
+  if (currentTab === "dashboard") renderDashboard();
+});
+syncThemeButton();
+
 // Init
+applySettingsToUI();
 populateChapterSelect();
 updateTimerDisplay();
 renderDashboard();
