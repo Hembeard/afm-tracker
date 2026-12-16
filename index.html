@@ -590,6 +590,32 @@ function getSyncEndpoint() {
   return `${base}/afm_tracker/${cleanKey}.json`;
 }
 
+function encodeFbKeys(obj) {
+  if (Array.isArray(obj)) return obj.map(encodeFbKeys);
+  if (obj && typeof obj === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      const safeK = k.replace(/\//g, "~s~").replace(/\./g, "~d~").replace(/\$/g, "~u~").replace(/#/g, "~h~").replace(/\[/g, "~l~").replace(/\]/g, "~r~");
+      out[safeK] = encodeFbKeys(v);
+    }
+    return out;
+  }
+  return obj;
+}
+
+function decodeFbKeys(obj) {
+  if (Array.isArray(obj)) return obj.map(decodeFbKeys);
+  if (obj && typeof obj === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) {
+      const origK = k.replace(/~s~/g, "/").replace(/~d~/g, ".").replace(/~u~/g, "$").replace(/~h~/g, "#").replace(/~l~/g, "[").replace(/~r~/g, "]");
+      out[origK] = decodeFbKeys(v);
+    }
+    return out;
+  }
+  return obj;
+}
+
 let _pushTimer = null;
 async function pushToCloud() {
   const endpoint = getSyncEndpoint();
@@ -599,12 +625,22 @@ async function pushToCloud() {
     const res = await fetch(endpoint, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state)
+      body: JSON.stringify(encodeFbKeys(state))
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error("HTTP " + res.status + (txt ? ": " + txt.slice(0, 80) : ""));
+    }
     setSyncStatus("ok", "Synced");
+    const errBox = document.getElementById("syncErrorBox");
+    if (errBox) errBox.classList.add("hidden");
   } catch (e) {
     setSyncStatus("err", "Sync Error");
+    const errBox = document.getElementById("syncErrorBox");
+    if (errBox) {
+      errBox.textContent = "Push error (" + (e.message || "Network") + ")";
+      errBox.classList.remove("hidden");
+    }
   }
 }
 
@@ -615,7 +651,8 @@ async function pullFromCloud(silent) {
   try {
     const res = await fetch(endpoint);
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const cloud = await res.json();
+    const rawCloud = await res.json();
+    const cloud = rawCloud ? decodeFbKeys(rawCloud) : null;
     if (cloud && cloud.lectures && cloud.chapters) {
       if (!state.updatedAt || (cloud.updatedAt && cloud.updatedAt >= state.updatedAt)) {
         state = cloud;
