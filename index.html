@@ -328,6 +328,7 @@
         <button type="button" id="closeSyncBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
       </div>
       <p class="text-xs text-slate-600">Connect a free Firebase Realtime Database so your laptop and phone stay synced automatically.</p>
+      <div id="syncErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium break-all"></div>
       <div class="space-y-3">
         <div>
           <label class="block text-[11px] font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
@@ -576,9 +577,16 @@ function setSyncStatus(status, label) {
 
 function getSyncEndpoint() {
   if (!syncCfg.url || !syncCfg.key) return null;
-  const base = syncCfg.url.trim().replace(/\/+$/, "");
+  let base = "";
+  try {
+    const u = new URL(syncCfg.url.trim());
+    if (u.protocol !== "https:") return null;
+    base = u.origin;
+  } catch (e) {
+    return null;
+  }
   const cleanKey = syncCfg.key.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!base.startsWith("https://") || !cleanKey) return null;
+  if (!cleanKey) return null;
   return `${base}/afm_tracker/${cleanKey}.json`;
 }
 
@@ -615,6 +623,8 @@ async function pullFromCloud(silent) {
         switchTab(currentTab);
       }
       setSyncStatus("ok", "Synced");
+      const errBox = document.getElementById("syncErrorBox");
+      if (errBox) errBox.classList.add("hidden");
       if (!silent) showToast("Pulled latest data from cloud!");
       return true;
     } else {
@@ -624,7 +634,12 @@ async function pullFromCloud(silent) {
     }
   } catch (e) {
     setSyncStatus("err", "Sync Error");
-    if (!silent) showToast("Cloud sync failed — check DB URL & rules.");
+    const errBox = document.getElementById("syncErrorBox");
+    if (errBox) {
+      errBox.textContent = "Error (" + (e.message || "Network") + ") connecting to: " + endpoint;
+      errBox.classList.remove("hidden");
+    }
+    if (!silent) showToast("Sync failed: " + (e.message || "Check URL/Rules"));
     return false;
   }
 }
