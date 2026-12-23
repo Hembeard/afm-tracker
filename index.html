@@ -705,6 +705,59 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
+  <!-- MCQ Pack Import Modal -->
+  <div id="mcqImportModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Import MCQ Pack (JSON)</h3>
+        <button type="button" id="closeMcqImportBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Upload a parsed JSON pack (e.g. <code>icai_afm_case_scenarios_may2026.json</code> or <code>icai_fr_case_scenarios_may2026.json</code>). It saves locally and pushes to Firebase <code>shared_mcqs/</code> so everyone using this tracker gets it automatically.</p>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Import Mode</label>
+        <select id="mcqImportMode" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+          <option value="replace">Replace same source tag (recommended for updates)</option>
+          <option value="merge">Merge / Add alongside existing packs</option>
+        </select>
+      </div>
+      <label class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl p-4 text-center cursor-pointer transition">
+        <span class="text-xs font-bold text-indigo-700">Click to choose .json pack file</span>
+        <input type="file" id="mcqPackFileInp" accept=".json" class="hidden" />
+      </label>
+      <div id="mcqImportStatus" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
+    </div>
+  </div>
+
+  <!-- Add Custom Resource Link Modal -->
+  <div id="customLinkModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Add Custom Study Link</h3>
+        <button type="button" id="closeCustomLinkBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Title</label>
+        <input id="custLinkTitle" type="text" placeholder="e.g. AFM Formula Sheet (Drive)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">URL (https://)</label>
+        <input id="custLinkUrl" type="url" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Subject</label>
+        <select id="custLinkSubj" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white">
+          <option value="AFM">AFM</option>
+          <option value="FR">FR</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="cancelCustomLinkBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">Cancel</button>
+        <button type="button" id="saveCustomLinkBtn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Save Link</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 const STORAGE_KEY = "ca_final_afm_tracker_v1";
 const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
@@ -1293,9 +1346,13 @@ function renderActive() {
     renderOverview();
     return;
   }
-  const targetView = activeSubject === "overview" ? "view-overview" : ("view-" + currentTab);
+  if (activeSubject === "overview" && (currentTab === "lectures" || currentTab === "mistakes")) {
+    activeSubject = (rootState.activeSubject && SUBJECTS[rootState.activeSubject]) ? rootState.activeSubject : "afm";
+    applyHeaderAndSettingsUI();
+    showToast(`Showing ${SUBJECTS[activeSubject].code} — switch subject in top-left dropdown`);
+  }
+  const targetView = "view-" + currentTab;
   document.getElementById(targetView).classList.remove("hidden");
-  if (activeSubject === "overview") { renderOverview(); return; }
   if (currentTab === "dashboard") renderDashboard();
   if (currentTab === "lectures") renderLectures();
   if (currentTab === "mistakes") renderMistakes();
@@ -2752,58 +2809,6 @@ renderActive();
 if (typeof lucide !== "undefined") lucide.createIcons();
 if (getSyncEndpoint()) { pullFromCloud(true); }
 </script>
-  <!-- MCQ Pack Import Modal -->
-  <div id="mcqImportModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-slate-900">Import MCQ Pack (JSON)</h3>
-        <button type="button" id="closeMcqImportBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
-      </div>
-      <p class="text-xs text-slate-500">Upload a parsed JSON pack (e.g. <code>icai_afm_case_scenarios_may2026.json</code> or <code>icai_fr_case_scenarios_may2026.json</code>). It saves locally and pushes to Firebase <code>shared_mcqs/</code> so everyone using this tracker gets it automatically.</p>
-      <div>
-        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Import Mode</label>
-        <select id="mcqImportMode" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
-          <option value="replace">Replace same source tag (recommended for updates)</option>
-          <option value="merge">Merge / Add alongside existing packs</option>
-        </select>
-      </div>
-      <label class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl p-4 text-center cursor-pointer transition">
-        <span class="text-xs font-bold text-indigo-700">Click to choose .json pack file</span>
-        <input type="file" id="mcqPackFileInp" accept=".json" class="hidden" />
-      </label>
-      <div id="mcqImportStatus" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
-    </div>
-  </div>
-
-  <!-- Add Custom Resource Link Modal -->
-  <div id="customLinkModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-slate-900">Add Custom Study Link</h3>
-        <button type="button" id="closeCustomLinkBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
-      </div>
-      <div>
-        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Title</label>
-        <input id="custLinkTitle" type="text" placeholder="e.g. AFM Formula Sheet (Drive)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-      </div>
-      <div>
-        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">URL (https://)</label>
-        <input id="custLinkUrl" type="url" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-      </div>
-      <div>
-        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Subject</label>
-        <select id="custLinkSubj" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white">
-          <option value="AFM">AFM</option>
-          <option value="FR">FR</option>
-          <option value="Both">Both</option>
-        </select>
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" id="cancelCustomLinkBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">Cancel</button>
-        <button type="button" id="saveCustomLinkBtn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Save Link</button>
-      </div>
-    </div>
-  </div>
 
 </body>
 </html>
