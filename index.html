@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CA Final AFM — Nightly Prep & Lecture Tracker</title>
+  <title>CA Final Nightly Prep &amp; Lecture Tracker (AFM + FR)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -23,25 +23,26 @@
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; transition: background-color 0.2s ease, color 0.2s ease; }
     .tab-active { background: linear-gradient(135deg, #4f46e5, #0d9488); color: #ffffff !important; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .subj-active { background: #0f172a; color: #ffffff !important; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); }
     .glass-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
-    /* Dark Theme */
     html.dark { color-scheme: dark; }
     html.dark body { background: #0b1120; color: #e2e8f0; }
     html.dark header { background: rgba(15, 23, 42, 0.92) !important; border-color: #1e293b !important; }
     html.dark .glass-card { background: #111827 !important; border-color: #1f2937 !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
     html.dark #tonightMissionCard { background: linear-gradient(135deg, rgba(49, 46, 129, 0.35), rgba(17, 24, 39, 0.96), rgba(19, 78, 74, 0.3)) !important; }
     html.dark .tonight-item { background: #0f172a !important; border-color: #334155 !important; }
-    html.dark #mainNav { background: #1e293b !important; }
+    html.dark #mainNav, html.dark #subjectSwitcher { background: #1e293b !important; }
+    html.dark .subj-active { background: #6366f1 !important; color: #ffffff !important; }
+    html.dark .subj-btn:not(.subj-active) { color: #cbd5e1 !important; }
     html.dark .nav-btn:not(.tab-active) { color: #cbd5e1 !important; }
     html.dark .nav-btn:not(.tab-active):hover { color: #ffffff !important; }
     html.dark .text-slate-900 { color: #f8fafc !important; }
     html.dark .text-slate-800 { color: #e2e8f0 !important; }
     html.dark .text-slate-700 { color: #cbd5e1 !important; }
-    html.dark .text-slate-600 { color: #94a3b8 !important; }
-    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .text-slate-600, html.dark .text-slate-500 { color: #94a3b8 !important; }
     html.dark .border-slate-200, html.dark .border-slate-100, html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1f2937 !important; }
     html.dark .bg-slate-50 { background-color: #0f172a !important; }
     html.dark .bg-slate-100 { background-color: #1e293b !important; }
@@ -60,63 +61,186 @@
     html.dark #syncErrorBox { background-color: rgba(136, 19, 55, 0.35) !important; border-color: #9f1239 !important; color: #fecdd3 !important; }
     html.dark #toast { background-color: #f8fafc !important; color: #0f172a !important; }
     html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+    @keyframes popIn { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .pop-in { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 3px rgba(251, 146, 60, 0.75)); }
+      25% { transform: scale(1.16) rotate(3deg) translateY(-1px); filter: drop-shadow(0 0 7px rgba(249, 115, 22, 0.95)); }
+      50% { transform: scale(1.06) rotate(-2deg) translateY(-0.5px); filter: drop-shadow(0 0 5px rgba(234, 88, 12, 0.85)); }
+      75% { transform: scale(1.18) rotate(2deg) translateY(-1.5px); filter: drop-shadow(0 0 9px rgba(250, 204, 21, 0.95)); }
+    }
+    .flame-live { display: inline-block; transform-origin: bottom center; animation: flameFlicker 1.15s ease-in-out infinite; }
+    .flame-idle { display: inline-block; opacity: 0.45; filter: grayscale(0.8); }
+    @media (prefers-reduced-motion: reduce) { .flame-live { animation: none; } }
+    html.dark #levelUpModal > div { background-color: #111827 !important; border: 1px solid #334155; color: #f1f5f9 !important; }
+    .opt-btn { transition: all .15s ease; }
+    .opt-btn:hover:not(:disabled) { border-color: #6366f1; background: #eef2ff; }
+    .opt-selected { border-color: #4f46e5 !important; background: #eef2ff !important; color: #312e81 !important; font-weight: 600; }
+    .opt-correct { border-color: #10b981 !important; background: #ecfdf5 !important; color: #065f46 !important; font-weight: 600; }
+    .opt-wrong { border-color: #f43f5e !important; background: #fff1f2 !important; color: #9f1239 !important; font-weight: 600; }
+    html.dark .opt-btn:hover:not(:disabled) { background: #1e293b; border-color: #818cf8; }
+    html.dark .opt-selected { background: #312e81 !important; border-color: #818cf8 !important; color: #e0e7ff !important; }
+    html.dark .opt-correct { background: #064e3b !important; border-color: #34d399 !important; color: #d1fae5 !important; }
+    html.dark .opt-wrong { background: #4c0519 !important; border-color: #fb7185 !important; color: #ffe4e6 !important; }
+    html.dark #subjectMenu, html.dark #cfgMenu, html.dark #mcqImportModal > div, html.dark #customLinkModal > div { background-color: #111827 !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+    html.dark #subjectMenu button:hover, html.dark #cfgMenu button:hover { background-color: #1e293b !important; }
+    html.dark #passageHead { background-color: rgba(49,46,129,0.5) !important; border-color: #3730a3 !important; }
+    html.dark #mcqPassageBody { color: #cbd5e1 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold shadow-sm">
-          AFM
+  <!-- Top Navigation (Decluttered Single-Row) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- Left: Logo + Subject Dropdown (defaults to All Subjects) -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div id="brandBadge" class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold text-xs shadow-sm">
+          CA
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">CA Final AFM Nightly Tracker</h1>
-          <p id="headerSubtitle" class="text-xs text-slate-500">Prof. Rahul Danait (Eng) • 11:00/11:30 PM – 2:00 AM</p>
+        <div class="relative">
+          <button type="button" id="subjectDropBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap">
+            <span id="activeSubjectLabel">All Subjects</span>
+            <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+          </button>
+          <div id="subjectMenu" class="hidden absolute left-0 mt-2 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-40 text-xs font-semibold">
+            <button type="button" data-subj="overview" class="subj-btn w-full text-left px-3.5 py-2 hover:bg-indigo-50 flex items-center justify-between transition">
+              <span>All Subjects</span><span data-subj-chk="overview" class="text-indigo-600 font-bold">✓</span>
+            </button>
+            <button type="button" data-subj="afm" class="subj-btn w-full text-left px-3.5 py-2 hover:bg-indigo-50 flex items-center justify-between transition">
+              <span>AFM (Paper 2)</span><span data-subj-chk="afm" class="hidden text-indigo-600 font-bold">✓</span>
+            </button>
+            <button type="button" data-subj="fr" class="subj-btn w-full text-left px-3.5 py-2 hover:bg-indigo-50 flex items-center justify-between transition">
+              <span>FR (Paper 1)</span><span data-subj-chk="fr" class="hidden text-indigo-600 font-bold">✓</span>
+            </button>
+          </div>
         </div>
+        <span id="headerTitle" class="hidden">CA Final Nightly Tracker</span>
+        <span id="headerSubtitle" class="hidden">11:00/11:30 PM – 2:00 AM</span>
       </div>
 
-      <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl" id="mainNav">
-        <button type="button" data-tab="dashboard" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      <!-- Center: 5 Clean Tabs (Desktop) -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl text-xs font-semibold" id="mainNav">
+        <button type="button" data-tab="dashboard" class="nav-btn tab-active px-3 py-1.5 rounded-lg transition">Dashboard</button>
+        <button type="button" data-tab="lectures" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+          Lectures <span id="navBadge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-100 text-indigo-700">0/115</span>
         </button>
-        <button type="button" data-tab="lectures" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="play-circle" class="w-4 h-4"></i> Lectures <span id="navBadge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-100 text-indigo-700">0/115</span>
-        </button>
-        <button type="button" data-tab="mistakes" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-          <i data-lucide="alert-triangle" class="w-4 h-4"></i> Mistake Log
-        </button>
+        <button type="button" data-tab="mcqs" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg transition">MCQs</button>
+        <button type="button" data-tab="resources" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg transition">Resources</button>
+        <button type="button" data-tab="mistakes" class="nav-btn text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg transition">Mistakes</button>
       </nav>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="settingsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Customize Start Date, Timings & Speed">
-          <span>⚙️</span>
-          <span class="hidden sm:inline">Settings</span>
+      <!-- Right: Level Pill + Single Menu Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="levelPillBtn" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-teal-600 text-white text-[11px] font-bold shadow-sm hover:opacity-95 transition flex items-center gap-1.5 whitespace-nowrap" title="View Level, XP Breakdown &amp; Badges">
+          <span id="pillLv">Lv.1</span>
+          <span class="opacity-60">•</span>
+          <span id="pillStreak"><span class="flame-idle">🔥</span> 0d</span>
+          <span id="pillXp" class="hidden">0 XP</span>
         </button>
-        <button type="button" id="themeToggleBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Toggle Light / Dark Theme">
-          <span id="themeIcon">🌙</span>
-          <span id="themeLabel">Dark</span>
-        </button>
-        <button type="button" id="syncBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5" title="Cloud Sync Settings">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="syncLabel">Cloud Sync</span>
-        </button>
-        <button type="button" id="exportBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1" title="Export Backup JSON">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
-        </button>
-        <label class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer" title="Import Backup JSON">
-          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
-          <input type="file" id="importInput" accept=".json" class="hidden" />
-        </label>
-        <button type="button" id="resetBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 transition flex items-center gap-1" title="Reset All Data">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-        </button>
+
+        <div class="relative">
+          <button type="button" id="cfgMenuBtn" class="relative w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm transition" title="Settings, Theme &amp; Cloud Sync">
+            <span>⚙️</span>
+            <span id="syncDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400 ring-2 ring-white"></span>
+          </button>
+          <div id="cfgMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-40 text-xs font-semibold">
+            <div class="px-3.5 py-1.5 text-[10px] font-bold uppercase text-slate-500 flex items-center gap-1.5">
+              <span>Cloud Sync:</span>
+              <span id="syncLabel" class="text-slate-700">Cloud Sync</span>
+            </div>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button type="button" id="settingsBtn" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 transition">⏱ Study Timings &amp; Speed</button>
+            <button type="button" id="themeToggleBtn" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 transition flex items-center justify-between">
+              <span>Toggle Light / Dark</span><span id="themeIcon">🌙</span>
+            </button>
+            <button type="button" id="syncBtn" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 transition">☁️ Sync Key Settings</button>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button type="button" id="exportBtn" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 transition">⬇️ Export Backup JSON</button>
+            <label class="block w-full text-left px-3.5 py-2 hover:bg-slate-50 transition cursor-pointer">
+              ⬆️ Import Backup JSON
+              <input type="file" id="importInput" accept=".json" class="hidden" />
+            </label>
+            <button type="button" id="resetBtn" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 text-rose-600 transition">↺ Reset Current Subject</button>
+          </div>
+        </div>
       </div>
     </div>
+
+    <!-- Mobile Nav Row -->
+    <nav class="md:hidden border-t border-slate-100 px-2 py-1.5 flex items-center justify-around text-[11px] font-semibold" id="mobileNav">
+      <button type="button" data-tab="dashboard" class="nav-btn tab-active px-2 py-1 rounded-lg transition">Home</button>
+      <button type="button" data-tab="lectures" class="nav-btn text-slate-600 px-2 py-1 rounded-lg transition">Lectures</button>
+      <button type="button" data-tab="mcqs" class="nav-btn text-slate-600 px-2 py-1 rounded-lg transition">MCQs</button>
+      <button type="button" data-tab="resources" class="nav-btn text-slate-600 px-2 py-1 rounded-lg transition">Resources</button>
+      <button type="button" data-tab="mistakes" class="nav-btn text-slate-600 px-2 py-1 rounded-lg transition">Mistakes</button>
+    </nav>
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== VIEW 0: ALL SUBJECTS OVERVIEW ==================== -->
+    <section id="view-overview" class="hidden space-y-6">
+      <div class="glass-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">CA Final Overall Progress (Nov 2028)</h2>
+            <p class="text-xs text-slate-500">Combined status across all configured subjects synced with your single Firebase key.</p>
+          </div>
+          <div class="text-right">
+            <div id="ovTotalPct" class="text-2xl font-extrabold text-indigo-600">0%</div>
+            <div id="ovTotalSub" class="text-xs text-slate-500">0 / 230 lectures completed</div>
+          </div>
+        </div>
+        <div class="mt-3 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="ovTotalBar" class="h-full bg-gradient-to-r from-indigo-500 to-teal-500 rounded-full transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div id="ovCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+      <!-- Level, XP Breakdown & Streak Card (Solo) -->
+      <div class="glass-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="ovLvBadge" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">Lv.1</div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="ovRankName" class="text-base font-extrabold text-slate-900">Bronze III</span>
+                <span id="ovStreakPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"><span class="flame-idle">🔥</span> 0-day streak</span>
+                <span id="ovBufferPill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">1-day buffer ready</span>
+              </div>
+              <div id="ovXpSub" class="text-xs text-slate-500 mt-0.5">0 / 300 XP • 300 XP to Bronze I</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div id="ovXpBig" class="text-xl font-extrabold text-indigo-600">0 XP</div>
+            <div id="ovBestStreak" class="text-[11px] text-slate-500">Best streak: 0 days</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="ovXpBar" class="h-full bg-gradient-to-r from-indigo-600 via-purple-500 to-teal-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+
+        <!-- Per-Subject XP Contribution Breakdown -->
+        <div id="ovXpBreakdown" class="pt-3 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+
+      <!-- Badges & 10-Level Rank Ladder -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Achievements (<span id="ovBadgeCount" class="text-indigo-600">0</span> / 12 Unlocked)</h3>
+            <span class="text-[11px] text-slate-500">Overall CA Final milestones</span>
+          </div>
+          <div id="ovBadgesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+        <div class="lg:col-span-5 glass-card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Rank Ladder</h3>
+          <div id="ovRankLadder" class="space-y-1.5 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- ==================== VIEW 1: DASHBOARD ==================== -->
     <section id="view-dashboard" class="space-y-6">
@@ -130,7 +254,7 @@
           </div>
           <div class="mt-2 flex items-baseline gap-2">
             <span id="kpiLectures" class="text-2xl font-extrabold text-slate-900">0</span>
-            <span class="text-xs text-slate-500">/ 115 lectures</span>
+            <span id="kpiLecturesTotal" class="text-xs text-slate-500">/ 115 lectures</span>
           </div>
           <p id="kpiWcSub" class="mt-1 text-xs text-slate-500">0 / 18 Weekly Consolidations</p>
         </div>
@@ -169,7 +293,7 @@
           <div class="mt-2">
             <span id="kpiProjected" class="text-2xl font-extrabold text-slate-900">2027-04-22</span>
           </div>
-          <p id="kpiPaceSub" class="mt-1 text-xs text-slate-500">Baseline: 2027-04-22 (~1.7 hrs/night)</p>
+          <p id="kpiPaceSub" class="mt-1 text-xs text-slate-500">Baseline: 2027-04-22 (1.5x plan)</p>
         </div>
       </div>
 
@@ -188,7 +312,6 @@
           <div id="tonightList" class="space-y-2.5"></div>
         </div>
 
-        <!-- Interactive 11:15 PM - 2:00 AM Study Block Timer -->
         <div class="glass-card p-5 flex flex-col justify-between bg-slate-900 text-white">
           <div>
             <div class="flex items-center justify-between">
@@ -204,7 +327,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button type="button" id="timerToggleBtn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5">
-              <i data-lucide="play" class="w-4 h-4"></i> Start Session
+              Start Session
             </button>
             <button type="button" id="timerResetBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
               Reset
@@ -216,10 +339,10 @@
       <!-- Chart -->
       <div class="glass-card p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-sm font-bold text-slate-800">Chapter-Wise Lecture Progress</h2>
+          <h2 id="chartTitle" class="text-sm font-bold text-slate-800">Chapter-Wise Lecture Progress</h2>
           <span class="text-xs text-slate-500">Updates live as you mark lectures completed</span>
         </div>
-        <div class="relative h-80 w-full">
+        <div id="chartContainer" class="relative h-80 w-full">
           <canvas id="chapterChart"></canvas>
         </div>
       </div>
@@ -228,7 +351,7 @@
       <div class="glass-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Chapter Summary, Difficulty Rating & Revisions</h2>
+            <h2 class="text-sm font-bold text-slate-800">Chapter Summary, Difficulty Rating &amp; Revisions</h2>
             <p class="text-xs text-slate-500">Rate difficulty after completing a chapter and log ICAI SM/RTP + Revisions 1–3.</p>
           </div>
         </div>
@@ -261,7 +384,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="relative flex-1 min-w-[220px]">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="lecSearch" type="text" placeholder="Search lecture (e.g. 24RD, Forex, Derivatives, WC-01)..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="lecSearch" type="text" placeholder="Search lecture, chapter, Ind AS, WC-01..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="statusFilter" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -273,16 +396,7 @@
             </select>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-1.5" id="phaseFilterBar">
-          <button type="button" data-phase="ALL" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white">All (133)</button>
-          <button type="button" data-phase="Phase 1: Foundations" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 hover:bg-sky-200">Phase 1: Foundations</button>
-          <button type="button" data-phase="Phase 2: Valuations & M&A" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 hover:bg-purple-200">Phase 2: Valuations & M&A</button>
-          <button type="button" data-phase="Phase 3: Portfolio & Risk" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800 hover:bg-teal-200">Phase 3: Portfolio</button>
-          <button type="button" data-phase="Phase 4: Derivatives & IRRM" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 hover:bg-orange-200">Phase 4: Derivatives</button>
-          <button type="button" data-phase="Phase 5: Capital Budgeting & Intl." class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-800 hover:bg-pink-200">Phase 5: Cap Bud & Intl</button>
-          <button type="button" data-phase="WC" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200">Weekly Consolidation (18)</button>
-        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="phaseFilterBar"></div>
       </div>
 
       <div class="glass-card overflow-hidden">
@@ -300,7 +414,7 @@
                 <th class="py-3 px-2.5 font-semibold text-right">Qs</th>
                 <th class="py-3 px-2.5 font-semibold text-center">Clarity (1-5)</th>
                 <th class="py-3 px-2.5 font-semibold text-center">LDR</th>
-                <th class="py-3 px-2.5 font-semibold">Remarks / Key Formulas</th>
+                <th class="py-3 px-2.5 font-semibold">Remarks / Key Points</th>
               </tr>
             </thead>
             <tbody id="lectureTableBody" class="divide-y divide-slate-100"></tbody>
@@ -309,24 +423,144 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW: MCQs (Shared Firebase Bank + Frozen Case Pane) ==================== -->
+    <section id="view-mcqs" class="hidden space-y-5">
+      <!-- Setup View -->
+      <div id="mcqSetupWrap" class="space-y-4">
+        <div class="glass-card p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">MCQ Practice &amp; Timed Solver</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Shared Firebase question bank (<code class="px-1 py-0.5 rounded bg-slate-100 text-[11px]">shared_mcqs/</code>) • Scores, Mistakes &amp; XP stay private to your sync key.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="refreshMcqBankBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">↻ Refresh Bank</button>
+            <button type="button" id="openMcqImportBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">+ Import Pack (JSON)</button>
+          </div>
+        </div>
+
+        <div class="glass-card p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Subject</label>
+              <select id="mcqSubjectSel" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white">
+                <option value="afm">AFM (Paper 2)</option>
+                <option value="fr">FR (Paper 1)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Scope</label>
+              <select id="mcqScopeSel" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white">
+                <option value="topic">Topic-wise</option>
+                <option value="subject">Whole Subject</option>
+              </select>
+            </div>
+            <div id="mcqTopicWrap">
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Topic / Chapter</label>
+              <select id="mcqTopicSel" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Number of Questions</label>
+              <input id="mcqCountInp" type="number" min="1" max="50" value="5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold bg-white" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="mcqTimerPreview" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">⏱ Auto Timer: 25 min (5 min / Q)</span>
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+                <input id="mcqUntimedChk" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+                Untimed Practice Mode
+              </label>
+            </div>
+            <button type="button" id="startMcqBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:opacity-95 text-white text-xs font-bold shadow-sm transition">Start Test →</button>
+          </div>
+
+          <div id="mcqEmptyNotice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-800">
+            No MCQ packs loaded for this subject yet. Click <b>+ Import Pack (JSON)</b> to upload your parsed ICAI Case Scenarios JSON once — it saves locally and pushes to <code>shared_mcqs/</code> for everyone using your Firebase.
+          </div>
+        </div>
+
+        <!-- Library & Topic Mastery -->
+        <div class="grid md:grid-cols-3 gap-3" id="mcqSummaryCards"></div>
+        <div class="glass-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Topic Accuracy &amp; Revision Flags (&lt;70%)</h3>
+            <span class="text-[11px] text-slate-500">Auto-flagged after each test</span>
+          </div>
+          <div id="mcqTopicStatsList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <div class="glass-card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Recent MCQ Attempts</h3>
+          <div id="mcqHistoryList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Active Test Runner (Frozen Case Scenario Pane) -->
+      <div id="mcqRunWrap" class="hidden space-y-4">
+        <div class="glass-card p-3.5 flex flex-wrap items-center justify-between gap-2 sticky top-[58px] z-20 shadow-sm">
+          <div class="min-w-0">
+            <span id="mcqRunTag" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">AFM</span>
+            <span id="mcqRunTopic" class="text-xs font-bold text-slate-900 ml-1.5"></span>
+            <span id="mcqRunProgress" class="text-[11px] text-slate-500 ml-2">0 / 0 answered</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="mcqLiveTimer" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">25:00</span>
+            <button type="button" id="submitMcqBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Submit Test</button>
+            <button type="button" id="exitMcqBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Exit</button>
+          </div>
+        </div>
+
+        <div id="mcqCaseNavRow" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+
+        <div class="grid md:grid-cols-12 gap-4 items-start">
+          <div id="mcqPassageCard" class="md:col-span-5 glass-card sticky top-[122px] md:top-[126px] z-10 border-indigo-200 overflow-hidden shadow-md md:shadow-sm">
+            <div id="passageHead" class="flex items-center justify-between gap-2 px-4 py-2.5 bg-indigo-50/90 border-b border-indigo-100">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 truncate">📌 <span id="mcqPassageTitle">Case Scenario</span></span>
+              <button type="button" id="togglePassageBtn" class="md:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 shrink-0">Hide</button>
+            </div>
+            <div id="mcqPassageBody" class="p-4 text-xs leading-relaxed text-slate-700 whitespace-pre-line max-h-44 md:max-h-[calc(100vh-195px)] overflow-y-auto"></div>
+          </div>
+          <div id="mcqQuestionsWrap" class="md:col-span-7 space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- Result Review -->
+      <div id="mcqResultWrap" class="hidden space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW: RESOURCES (Direct Official ICAI Links Only) ==================== -->
+    <section id="view-resources" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Study Resources</h2>
+          <p class="text-xs text-slate-500">Direct links to official ICAI modules, Case Scenarios Booklets, RTPs &amp; Suggested Answers (opens in a new tab).</p>
+        </div>
+        <button type="button" id="openCustomLinkBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">+ Add Custom Link</button>
+      </div>
+
+      <div id="resourcesGrid" class="grid md:grid-cols-2 gap-4"></div>
+
+      <div class="glass-card p-5 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Your Custom Links</h3>
+          <p class="text-[11px] text-slate-500">Personal Drive PDFs, formula sheets &amp; revision videos — synced privately under your key.</p>
+        </div>
+        <div id="customLinksList" class="divide-y divide-slate-100 text-xs"></div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 3: MISTAKE & TRAP LOG ==================== -->
     <section id="view-mistakes" class="hidden space-y-6">
       <div class="glass-card p-5 border-t-4 border-t-fuchsia-600">
-        <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <h2 id="mistakeHeading" class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
           <i data-lucide="plus-circle" class="w-4 h-4 text-fuchsia-600"></i> Log a New Mistake or Exam Trap
         </h2>
         <form id="mistakeForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <input id="errDate" type="date" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white" />
           <select id="errChapter" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2"></select>
-          <input id="errRef" type="text" placeholder="Ref (e.g. 12RD / RTP May'26)" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white" />
-          <select id="errType" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2">
-            <option value="Forex Quote/Sign">Forex Quote/Sign</option>
-            <option value="Formula Error">Formula Error</option>
-            <option value="Compounding/Discounting">Compounding/Discounting</option>
-            <option value="Tax / Cash Flow">Tax / Cash Flow</option>
-            <option value="Concept Gap">Concept Gap</option>
-            <option value="Calculator / Silly Mistake">Calculator / Silly Mistake</option>
-          </select>
+          <input id="errRef" type="text" placeholder="Ref (e.g. 12B / RTP May'26)" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white" />
+          <select id="errType" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2"></select>
           <input id="errWrong" type="text" placeholder="What went wrong?" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-3" />
           <input id="errRule" type="text" placeholder="Rule to remember (LDR)" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white lg:col-span-2" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-bold transition">Add Entry</button>
@@ -335,7 +569,7 @@
 
       <div class="glass-card overflow-hidden">
         <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-800">Saved Mistakes & Rules (<span id="mistakeCount">0</span>)</h3>
+          <h3 class="text-sm font-bold text-slate-800">Saved Mistakes &amp; Rules (<span id="mistakeCount">0</span>)</h3>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -357,45 +591,14 @@
     </section>
   </main>
 
-  <!-- In-page Confirmation Modal (replaces alert/confirm) -->
+  <!-- Confirmation Modal -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">Reset All Progress?</h3>
-      <p class="text-xs text-slate-600">This will clear all logged dates, questions solved, chapter ratings, and mistakes from this browser. Export a JSON backup first if you want to keep your data.</p>
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Reset Current Subject?</h3>
+      <p class="text-xs text-slate-600">This clears logged dates, questions solved, ratings, and mistakes for the active subject only. Export a JSON backup first if you want to keep your data.</p>
       <div class="flex justify-end gap-2">
         <button type="button" id="cancelResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
-        <button type="button" id="confirmResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Reset Everything</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cloud Sync Modal -->
-  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i> Cross-Device Cloud Sync (Firebase)
-        </h3>
-        <button type="button" id="closeSyncBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
-      </div>
-      <p class="text-xs text-slate-600">Connect a free Firebase Realtime Database so your laptop and phone stay synced automatically.</p>
-      <div id="syncErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium break-all"></div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
-          <input id="syncUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Personal Sync Key (use same key on phone &amp; laptop)</label>
-          <input id="syncKeyInput" type="text" placeholder="e.g. afm-nov28-mykey" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <button type="button" id="disconnectSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Disconnect</button>
-        <div class="flex items-center gap-2">
-          <button type="button" id="pullSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">Pull Cloud</button>
-          <button type="button" id="saveSyncBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Save &amp; Sync</button>
-        </div>
+        <button type="button" id="confirmResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Reset Subject</button>
       </div>
     </div>
   </div>
@@ -405,11 +608,11 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <span>⚙️</span> Customize Schedule &amp; Timings
+          <span>⚙️</span> Customize Schedule (<span id="settingsSubjName">AFM</span>)
         </h3>
         <button type="button" id="closeSettingsBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
       </div>
-      <p class="text-xs text-slate-600">Personalize your start date, daily study window, playback speed, and timer blocks.</p>
+      <p class="text-xs text-slate-600">Each subject stores its own start date, daily timing label, playback speed, and timer blocks.</p>
       <div class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -434,15 +637,15 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Video (mins)</label>
-            <input id="setVideoMins" type="number" min="10" max="360" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="setVideoMins" type="number" min="10" max="360" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Solve (mins)</label>
-            <input id="setSolveMins" type="number" min="5" max="240" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="setSolveMins" type="number" min="5" max="240" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">LDR (mins)</label>
-            <input id="setLdrMins" type="number" min="5" max="120" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="setLdrMins" type="number" min="5" max="120" class="w-full text-xs rounded-xl border border-slate-200 px-2.5 py-2" />
           </div>
         </div>
       </div>
@@ -453,13 +656,81 @@
     </div>
   </div>
 
+  <!-- Cloud Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i> Cross-Device Cloud Sync (Firebase)
+        </h3>
+        <button type="button" id="closeSyncBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">One sync key keeps <strong>both AFM and FR</strong> synced across your laptop and phone automatically.</p>
+      <div id="syncErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium break-all"></div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
+          <input id="syncUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">Personal Sync Key (use same key on phone &amp; laptop)</label>
+          <input id="syncKeyInput" type="text" placeholder="e.g. afm-nov28-mykey" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" id="disconnectSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Disconnect</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="pullSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">Pull Cloud</button>
+          <button type="button" id="saveSyncBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Save &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level-Up Celebration Modal -->
+  <div id="levelUpModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl pop-in">
+      <div class="text-4xl">🏆</div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest text-indigo-600">Rank Up!</div>
+        <h3 id="levelUpTitle" class="text-xl font-extrabold text-slate-900 mt-1">Lv.2 — Bronze I</h3>
+        <p id="levelUpSub" class="text-xs text-slate-500 mt-1">Keep the late-night streak rolling!</p>
+      </div>
+      <button type="button" id="closeLevelUpBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-bold hover:opacity-95 transition">
+        Awesome, Back to Studying!
+      </button>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
 <script>
 const STORAGE_KEY = "ca_final_afm_tracker_v1";
+const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
+const THEME_KEY = "ca_final_afm_theme_v1";
 
-const SEED_ENTRIES = [
+const SUBJECTS = {
+  afm: {
+    id: "afm",
+    code: "AFM",
+    shortTitle: "AFM",
+    title: "CA Final Nightly Tracker — AFM",
+    faculty: "Prof. Rahul Danait (Eng)",
+    totalLectures: 115,
+    totalWcs: 18,
+    totalNights: 128,
+    defaultStartDate: "2026-12-16",
+    accentGrad: "from-indigo-600 via-teal-500 to-emerald-500",
+    errorTypes: ["Forex Quote/Sign", "Formula Error", "Compounding/Discounting", "Tax / Cash Flow", "Concept Gap", "Calculator / Silly Mistake"],
+    phaseBadges: {
+      "Phase 1: Foundations": "bg-sky-100 text-sky-800",
+      "Phase 2: Valuations & M&A": "bg-purple-100 text-purple-800",
+      "Phase 3: Portfolio & Risk": "bg-teal-100 text-teal-800",
+      "Phase 4: Derivatives & IRRM": "bg-orange-100 text-orange-800",
+      "Phase 5: Capital Budgeting & Intl.": "bg-pink-100 text-pink-800"
+    },
+    entries: [
   ["1RD","Introduction","Phase 1: Foundations","0:27:34","Night 1 (Dec 16)",""],
   ["2RD","Foreign Exchange Risk Management","Phase 1: Foundations","1:33:14","Night 1 (Dec 16)",""],
   ["3RD","Foreign Exchange Risk Management","Phase 1: Foundations","1:35:56","Night 2 (Dec 17)",""],
@@ -593,9 +864,8 @@ const SEED_ENTRIES = [
   ["113RD","International Financial Management","Phase 5: Capital Budgeting & Intl.","2:32:48","Night 125 (Apr 19)",""],
   ["114RD","International Financial Management","Phase 5: Capital Budgeting & Intl.","4:54:11","Nights 126-127 (Apr 20-21)","5 hr marathon: split across 2 nights"],
   ["WC-18","Final Syllabus Consolidation","Phase 5: Capital Budgeting & Intl.",null,"Night 128 (Apr 22)","Full LDR review + re-watch flagged lectures"]
-];
-
-const CHAPTERS_META = [
+],
+    chapters: [
   ["Phase 1: Foundations", "Introduction"],
   ["Phase 1: Foundations", "Foreign Exchange Risk Management"],
   ["Phase 1: Foundations", "Mutual Funds"],
@@ -612,19 +882,61 @@ const CHAPTERS_META = [
   ["Phase 5: Capital Budgeting & Intl.", "Risk Management"],
   ["Phase 5: Capital Budgeting & Intl.", "Currency Options and Swaps"],
   ["Phase 5: Capital Budgeting & Intl.", "International Financial Management"]
-];
-
-const PHASE_BADGES = {
-  "Phase 1: Foundations": "bg-sky-100 text-sky-800",
-  "Phase 2: Valuations & M&A": "bg-purple-100 text-purple-800",
-  "Phase 3: Portfolio & Risk": "bg-teal-100 text-teal-800",
-  "Phase 4: Derivatives & IRRM": "bg-orange-100 text-orange-800",
-  "Phase 5: Capital Budgeting & Intl.": "bg-pink-100 text-pink-800"
+],
+    sampleMistake: {
+      id: "m_ex",
+      date: "2026-12-17",
+      chapter: "Foreign Exchange Risk Management",
+      ref: "3RD / ICAI Illus. 4",
+      type: "Forex Quote/Sign",
+      wrong: "Inverted bid/ask spread when converting home currency to FC",
+      rule: "[Example] Customer buys FC = Bank sells at Ask (higher rate)."
+    }
+  },
+  fr: {
+    id: "fr",
+    code: "FR",
+    shortTitle: "FR",
+    title: "CA Final Nightly Tracker — FR",
+    faculty: "Prof. Kalpesh Mehta (Mulund — B-Series)",
+    totalLectures: 115,
+    totalWcs: 15,
+    totalNights: 111,
+    defaultStartDate: "2027-04-23",
+    accentGrad: "from-fuchsia-600 via-purple-600 to-indigo-600",
+    errorTypes: ["Journal Entry / Treatment", "Recognition / Measurement", "OCI vs P&L", "Working Note / Adjustment", "Consolidation / NCI", "Concept Gap"],
+    phaseBadges: {
+      "Phase 1: Framework & Assets": "bg-sky-100 text-sky-800",
+      "Phase 2: CFS & Disclosures": "bg-purple-100 text-purple-800",
+      "Phase 3: Cash, Tax & Analysis": "bg-teal-100 text-teal-800",
+      "Phase 4: Rev, FI & Leases": "bg-orange-100 text-orange-800",
+      "Phase 5: BC, 101 & MCQs": "bg-pink-100 text-pink-800"
+    },
+    entries: [["1B", "Introduction & Framework", "Phase 1: Framework & Assets", "1:51:03", "Night 1", ""], ["2B", "Introduction & Framework", "Phase 1: Framework & Assets", "1:45:46", "Night 2", ""], ["3B", "Introduction & Framework", "Phase 1: Framework & Assets", "1:46:59", "Night 3", ""], ["4B", "Ind AS 1 - Presentation of FS", "Phase 1: Framework & Assets", "1:11:56", "Night 3", ""], ["5B", "Ind AS 1 - Presentation of FS", "Phase 1: Framework & Assets", "1:44:09", "Night 4", ""], ["6B", "Ind AS 1 - Presentation of FS", "Phase 1: Framework & Assets", "1:03:19", "Night 4", ""], ["7B", "Ind AS 10 - Events after Reporting Period", "Phase 1: Framework & Assets", "2:29:39", "Night 5", ""], ["8B", "Ind AS 10 - Events after Reporting Period", "Phase 1: Framework & Assets", "1:56:35", "Night 6", ""], ["9B", "Ind AS 23 - Borrowing Costs", "Phase 1: Framework & Assets", "1:51:28", "Night 7", ""], ["WC-01", "Weekly Consolidation (Week 1)", "Phase 1: Framework & Assets", null, "Night 8", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["10B", "Ind AS 23 - Borrowing Costs", "Phase 1: Framework & Assets", "1:57:05", "Night 9", ""], ["11B", "Ind AS 23 - Borrowing Costs", "Phase 1: Framework & Assets", "2:18:38", "Night 10", ""], ["12B", "Ind AS 2 - Inventories", "Phase 1: Framework & Assets", "2:30:20", "Night 11", ""], ["13B", "Ind AS 2 - Inventories", "Phase 1: Framework & Assets", "1:45:47", "Night 12", ""], ["14B", "Ind AS 16 - Property, Plant & Equipment", "Phase 1: Framework & Assets", "1:37:58", "Night 13", ""], ["15B", "Ind AS 16 - Property, Plant & Equipment", "Phase 1: Framework & Assets", "1:56:10", "Night 14", ""], ["16B", "Ind AS 16 - Property, Plant & Equipment", "Phase 1: Framework & Assets", "2:37:39", "Night 15", ""], ["WC-02", "Weekly Consolidation (Week 2)", "Phase 1: Framework & Assets", null, "Night 16", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["17B", "Ind AS 16 - Property, Plant & Equipment", "Phase 1: Framework & Assets", "0:22:28", "Night 17", ""], ["24B", "Ind AS 16 - Property, Plant & Equipment", "Phase 1: Framework & Assets", "2:22:50", "Night 17", "Grouped with Ind AS 16 for continuity"], ["18B", "Ind AS 40 - Investment Property", "Phase 1: Framework & Assets", "2:08:38", "Night 18", ""], ["19B", "Ind AS 38 - Intangible Assets", "Phase 1: Framework & Assets", "2:28:26", "Night 19", ""], ["20B", "Ind AS 38 - Intangible Assets", "Phase 1: Framework & Assets", "2:35:49", "Night 20", ""], ["21B", "Ind AS 38 - Intangible Assets", "Phase 1: Framework & Assets", "1:11:16", "Night 21", ""], ["22B", "Ind AS 41 - Agriculture", "Phase 1: Framework & Assets", "1:19:17", "Night 21", ""], ["23B", "Ind AS 41 - Agriculture", "Phase 1: Framework & Assets", "2:32:08", "Night 22", ""], ["WC-03", "Weekly Consolidation (Week 3)", "Phase 1: Framework & Assets", null, "Night 23", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["25B", "Ind AS 41 - Agriculture", "Phase 1: Framework & Assets", "0:10:34", "Night 24", ""], ["26B", "Ind AS 36 - Impairment of Assets", "Phase 1: Framework & Assets", "2:07:00", "Night 24", ""], ["27B", "Ind AS 36 - Impairment of Assets", "Phase 1: Framework & Assets", "2:22:35", "Night 25", ""], ["28B", "Ind AS 36 - Impairment of Assets", "Phase 1: Framework & Assets", "4:04:38", "Nights 26-27", "4+ hr marathon: split across 2 nights"], ["29B", "Ind AS 105 - Non-current Assets HFS", "Phase 1: Framework & Assets", "4:01:01", "Nights 28-29", "4+ hr marathon: split across 2 nights"], ["WC-04", "Weekly Consolidation (Week 4)", "Phase 1: Framework & Assets", null, "Night 30", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["30B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:21:49", "Night 31", ""], ["31B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:33:14", "Night 32", ""], ["32B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:25:34", "Night 33", ""], ["33B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:39:13", "Night 34", ""], ["34B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:45:40", "Night 35", ""], ["35B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:31:08", "Night 36", ""], ["WC-05", "Weekly Consolidation (Week 5)", "Phase 2: CFS & Disclosures", null, "Night 37", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["36B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:18:17", "Night 38", ""], ["37B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "1:51:06", "Night 39", ""], ["38B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:54:34", "Night 40", ""], ["39B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:02:39", "Night 41", ""], ["40B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:45:53", "Night 42", ""], ["41B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:45:07", "Night 43", ""], ["WC-06", "Weekly Consolidation (Week 6)", "Phase 2: CFS & Disclosures", null, "Night 44", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["42B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:31:11", "Night 45", ""], ["43B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "2:33:37", "Night 46", ""], ["44B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "3:39:22", "Night 47", "Long lecture: consider 2-night split"], ["45B", "Consolidated Financial Statements", "Phase 2: CFS & Disclosures", "0:42:22", "Night 48", "Reordered before 46B"], ["46B", "Ind AS 33 - Earnings Per Share", "Phase 2: CFS & Disclosures", "2:27:36", "Night 48", ""], ["47B", "Ind AS 33 - Earnings Per Share", "Phase 2: CFS & Disclosures", "1:55:21", "Night 49", ""], ["48B", "Ind AS 33 - Earnings Per Share", "Phase 2: CFS & Disclosures", "1:50:39", "Night 50", ""], ["49B", "Ind AS 33 - Earnings Per Share", "Phase 2: CFS & Disclosures", "1:21:40", "Night 50", "Reordered before 50B"], ["WC-07", "Weekly Consolidation (Week 7)", "Phase 2: CFS & Disclosures", null, "Night 51", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["50B", "Ind AS 37 - Provisions & Contingencies", "Phase 2: CFS & Disclosures", "1:09:42", "Night 52", ""], ["51B", "Ind AS 37 - Provisions & Contingencies", "Phase 2: CFS & Disclosures", "2:19:03", "Night 53", ""], ["52B", "Ind AS 37 - Provisions & Contingencies", "Phase 2: CFS & Disclosures", "1:15:04", "Night 54", ""], ["53B", "Ind AS 37 - Provisions & Contingencies", "Phase 2: CFS & Disclosures", "2:04:39", "Night 55", ""], ["54B", "Ind AS 8 - Accounting Policies & Errors", "Phase 2: CFS & Disclosures", "1:27:11", "Night 56", ""], ["55B", "Ind AS 8 - Accounting Policies & Errors", "Phase 2: CFS & Disclosures", "1:15:11", "Night 56", ""], ["56B", "Ind AS 21 - Foreign Exchange Rates", "Phase 2: CFS & Disclosures", "0:50:16", "Night 57", ""], ["57B", "Ind AS 21 - Foreign Exchange Rates", "Phase 2: CFS & Disclosures", "2:31:51", "Night 58", ""], ["WC-08", "Weekly Consolidation (Week 8)", "Phase 2: CFS & Disclosures", null, "Night 59", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["58B", "Ind AS 24 - Related Party Disclosures", "Phase 2: CFS & Disclosures", "2:40:35", "Night 60", ""], ["59B", "Ind AS 108 - Operating Segments", "Phase 2: CFS & Disclosures", "1:04:10", "Night 61", ""], ["60B", "Ind AS 108 - Operating Segments", "Phase 2: CFS & Disclosures", "1:27:46", "Night 61", ""], ["61B", "Ind AS 7 - Cash Flow Statements", "Phase 3: Cash, Tax & Analysis", "2:20:31", "Night 62", ""], ["62B", "Ind AS 7 - Cash Flow Statements", "Phase 3: Cash, Tax & Analysis", "1:56:56", "Night 63", ""], ["63B", "Ind AS 19 - Employee Benefits", "Phase 3: Cash, Tax & Analysis", "2:00:05", "Night 64", ""], ["64B", "Ind AS 19 - Employee Benefits", "Phase 3: Cash, Tax & Analysis", "2:15:16", "Night 65", ""], ["65B", "Ind AS 19 - Employee Benefits", "Phase 3: Cash, Tax & Analysis", "4:06:02", "Nights 66-67", "4+ hr marathon: split across 2 nights"], ["WC-09", "Weekly Consolidation (Week 9)", "Phase 3: Cash, Tax & Analysis", null, "Night 68", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["66B", "Ind AS 113 - Fair Value Measurement", "Phase 3: Cash, Tax & Analysis", "2:19:01", "Night 69", ""], ["67B", "Analysis of Financial Statements", "Phase 3: Cash, Tax & Analysis", "0:53:59", "Night 69", ""], ["68B", "Ind AS 12 - Income Taxes", "Phase 3: Cash, Tax & Analysis", "2:32:02", "Night 70", ""], ["69B", "Ind AS 12 - Income Taxes", "Phase 3: Cash, Tax & Analysis", "0:13:39", "Night 71", ""], ["70B", "Ind AS 12 - Income Taxes", "Phase 3: Cash, Tax & Analysis", "2:36:50", "Night 71", ""], ["71B", "Ind AS 12 - Income Taxes", "Phase 3: Cash, Tax & Analysis", "0:24:11", "Night 72", ""], ["72B", "Ind AS 12 - Income Taxes", "Phase 3: Cash, Tax & Analysis", "0:56:21", "Night 72", ""], ["73B", "Ind AS 34 - Interim Financial Reporting", "Phase 3: Cash, Tax & Analysis", "1:15:27", "Night 72", ""], ["74B", "Ind AS 34 - Interim Financial Reporting", "Phase 3: Cash, Tax & Analysis", "1:23:22", "Night 73", ""], ["75B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "0:27:04", "Night 73", ""], ["76B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "2:28:07", "Night 74", ""], ["77B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "2:54:27", "Night 75", ""], ["WC-10", "Weekly Consolidation (Week 10)", "Phase 4: Rev, FI & Leases", null, "Night 76", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["78B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "3:53:20", "Night 77", "Long lecture: consider 2-night split"], ["79B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "2:23:21", "Night 78", ""], ["80B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "1:55:36", "Night 79", ""], ["81B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "1:48:52", "Night 80", ""], ["82B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "3:31:17", "Night 81", "Long lecture: consider 2-night split"], ["83B", "Ind AS 115 - Revenue from Contracts", "Phase 4: Rev, FI & Leases", "0:40:49", "Night 82", ""], ["84B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "2:14:46", "Night 82", ""], ["WC-11", "Weekly Consolidation (Week 11)", "Phase 4: Rev, FI & Leases", null, "Night 83", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["85B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "3:26:53", "Night 84", ""], ["86B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "1:51:41", "Night 85", ""], ["87B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "1:32:43", "Night 86", ""], ["88B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "3:48:55", "Night 87", "Long lecture: consider 2-night split"], ["89B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "1:51:35", "Night 88", ""], ["90B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "1:54:21", "Night 89", ""], ["91B", "Financial Instruments", "Phase 4: Rev, FI & Leases", "0:37:36", "Night 89", ""], ["WC-12", "Weekly Consolidation (Week 12)", "Phase 4: Rev, FI & Leases", null, "Night 90", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["92B", "Ind AS 116 - Leases", "Phase 4: Rev, FI & Leases", "3:13:42", "Night 91", ""], ["92_1B", "Ind AS 116 - Leases", "Phase 4: Rev, FI & Leases", "4:14:33", "Nights 92-93", "4+ hr marathon: split across 2 nights"], ["93B", "Ind AS 116 - Leases", "Phase 4: Rev, FI & Leases", "1:58:14", "Night 94", ""], ["94B", "Ind AS 116 - Leases", "Phase 4: Rev, FI & Leases", "2:00:58", "Night 95", ""], ["95B", "Ind AS 20 - Government Grants", "Phase 4: Rev, FI & Leases", "3:08:03", "Night 96", ""], ["WC-13", "Weekly Consolidation (Week 13)", "Phase 4: Rev, FI & Leases", null, "Night 97", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["96B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "2:22:39", "Night 98", ""], ["97B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "2:46:35", "Night 99", ""], ["98B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "1:12:49", "Night 100", ""], ["99B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "1:40:26", "Night 100", ""], ["100B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "1:09:19", "Night 101", ""], ["101B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "2:18:37", "Night 102", ""], ["102B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "1:54:26", "Night 103", ""], ["103B", "Business Combinations (Ind AS 103)", "Phase 5: BC, 101 & MCQs", "1:14:34", "Night 103", ""], ["WC-14", "Weekly Consolidation (Week 14)", "Phase 5: BC, 101 & MCQs", null, "Night 104", "Re-solve key Ind AS sums + LDR notes + ICAI RTP check"], ["104B", "Ind AS 101 - First-time Adoption", "Phase 5: BC, 101 & MCQs", "0:10:30", "Night 105", ""], ["105B", "Ind AS 101 - First-time Adoption", "Phase 5: BC, 101 & MCQs", "2:34:56", "Night 105", ""], ["106B", "Ind AS 101 - First-time Adoption", "Phase 5: BC, 101 & MCQs", "1:42:20", "Night 106", ""], ["107B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "0:50:41", "Night 106", ""], ["108B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "1:21:01", "Night 107", ""], ["109B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "1:36:04", "Night 107", ""], ["110B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "2:20:45", "Night 108", ""], ["111B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "2:15:22", "Night 109", ""], ["112B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "1:07:06", "Night 110", ""], ["113B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "0:46:25", "Night 110", ""], ["114B", "MCQ-Based Questions", "Phase 5: BC, 101 & MCQs", "0:24:45", "Night 110", ""], ["WC-15", "Final FR Consolidation", "Phase 5: BC, 101 & MCQs", null, "Night 111", "Full Ind AS LDR review + re-watch flagged lectures"]],
+    chapters: [["Phase 1: Framework & Assets", "Introduction & Framework"], ["Phase 1: Framework & Assets", "Ind AS 1 - Presentation of FS"], ["Phase 1: Framework & Assets", "Ind AS 10 - Events after Reporting Period"], ["Phase 1: Framework & Assets", "Ind AS 23 - Borrowing Costs"], ["Phase 1: Framework & Assets", "Ind AS 2 - Inventories"], ["Phase 1: Framework & Assets", "Ind AS 16 - Property, Plant & Equipment"], ["Phase 1: Framework & Assets", "Ind AS 40 - Investment Property"], ["Phase 1: Framework & Assets", "Ind AS 38 - Intangible Assets"], ["Phase 1: Framework & Assets", "Ind AS 41 - Agriculture"], ["Phase 1: Framework & Assets", "Ind AS 36 - Impairment of Assets"], ["Phase 1: Framework & Assets", "Ind AS 105 - Non-current Assets HFS"], ["Phase 2: CFS & Disclosures", "Consolidated Financial Statements"], ["Phase 2: CFS & Disclosures", "Ind AS 33 - Earnings Per Share"], ["Phase 2: CFS & Disclosures", "Ind AS 37 - Provisions & Contingencies"], ["Phase 2: CFS & Disclosures", "Ind AS 8 - Accounting Policies & Errors"], ["Phase 2: CFS & Disclosures", "Ind AS 21 - Foreign Exchange Rates"], ["Phase 2: CFS & Disclosures", "Ind AS 24 - Related Party Disclosures"], ["Phase 2: CFS & Disclosures", "Ind AS 108 - Operating Segments"], ["Phase 3: Cash, Tax & Analysis", "Ind AS 7 - Cash Flow Statements"], ["Phase 3: Cash, Tax & Analysis", "Ind AS 19 - Employee Benefits"], ["Phase 3: Cash, Tax & Analysis", "Ind AS 113 - Fair Value Measurement"], ["Phase 3: Cash, Tax & Analysis", "Analysis of Financial Statements"], ["Phase 3: Cash, Tax & Analysis", "Ind AS 12 - Income Taxes"], ["Phase 3: Cash, Tax & Analysis", "Ind AS 34 - Interim Financial Reporting"], ["Phase 4: Rev, FI & Leases", "Ind AS 115 - Revenue from Contracts"], ["Phase 4: Rev, FI & Leases", "Financial Instruments"], ["Phase 4: Rev, FI & Leases", "Ind AS 116 - Leases"], ["Phase 4: Rev, FI & Leases", "Ind AS 20 - Government Grants"], ["Phase 5: BC, 101 & MCQs", "Business Combinations (Ind AS 103)"], ["Phase 5: BC, 101 & MCQs", "Ind AS 101 - First-time Adoption"], ["Phase 5: BC, 101 & MCQs", "MCQ-Based Questions"]],
+    sampleMistake: {
+      id: "m_fr_ex",
+      date: "2027-04-23",
+      chapter: "Ind AS 16 - Property, Plant & Equipment",
+      ref: "14B / ICAI Illus.",
+      type: "OCI vs P&L",
+      wrong: "Revaluation surplus reversed to OCI instead of P&L first",
+      rule: "[Example] Revaluation decrease hits OCI only up to existing Revaluation Surplus; excess goes to P&L."
+    }
+  }
 };
 
-function defaultSettings() {
+const CHAPTER_COLORS = [
+  "#0284c7", "#2563eb", "#0d9488", "#059669",
+  "#7c3aed", "#9333ea", "#c026d3", "#14b8a6",
+  "#06b6d4", "#ea580c", "#d97706", "#db2777",
+  "#e11d48", "#4f46e5", "#65a30d", "#0891b2"
+];
+
+function defaultSettings(subjId) {
+  const meta = SUBJECTS[subjId] || SUBJECTS.afm;
   return {
-    startDate: "2026-12-16",
+    startDate: meta.defaultStartDate,
     studyWindow: "11:00/11:30 PM – 2:00 AM",
     speed: 1.5,
     videoMins: 110,
@@ -633,20 +945,108 @@ function defaultSettings() {
   };
 }
 
-function getSettings() {
-  if (!state.settings) state.settings = defaultSettings();
-  return Object.assign(defaultSettings(), state.settings);
+function defaultSubjectData(subjId) {
+  const meta = SUBJECTS[subjId];
+  const lectures = {};
+  meta.entries.forEach(([id]) => {
+    lectures[id] = { status: "Not Started", start: "", finish: "", qs: "", clarity: "", ldr: "Pending", notes: "" };
+  });
+  const chapters = {};
+  meta.chapters.forEach(([, chap]) => {
+    chapters[chap] = { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
+  });
+  return {
+    settings: defaultSettings(subjId),
+    lectures,
+    chapters,
+    mistakes: meta.sampleMistake ? [{ ...meta.sampleMistake }] : []
+  };
 }
 
-function toHoursAtSpeed(durStr) {
+function defaultRootState() {
+  return { version: 2, activeSubject: "overview", subjects: { afm: defaultSubjectData("afm"), fr: defaultSubjectData("fr") }, mcqHistory: [], mcqTopicStats: { afm: {}, fr: {} }, customResources: [], updatedAt: 0 };
+}
+
+// Zero-data-loss migration from v1 (flat AFM) -> v2 (multi-subject)
+function normalizeRootState(raw) {
+  if (!raw || typeof raw !== "object") return defaultRootState();
+  if (raw.subjects && typeof raw.subjects === "object") {
+    const out = {
+      version: 2,
+      activeSubject: (raw.activeSubject === "overview" || (raw.activeSubject && SUBJECTS[raw.activeSubject])) ? raw.activeSubject : "overview",
+      subjects: {},
+      mcqHistory: Array.isArray(raw.mcqHistory) ? raw.mcqHistory : [],
+      mcqTopicStats: (raw.mcqTopicStats && typeof raw.mcqTopicStats === "object") ? { afm: raw.mcqTopicStats.afm || {}, fr: raw.mcqTopicStats.fr || {} } : { afm: {}, fr: {} },
+      customResources: Array.isArray(raw.customResources) ? raw.customResources : [],
+      updatedAt: raw.updatedAt || 0
+    };
+    Object.keys(SUBJECTS).forEach(sid => {
+      const base = defaultSubjectData(sid);
+      const src = raw.subjects[sid];
+      if (src && src.lectures && src.chapters) {
+        out.subjects[sid] = {
+          settings: Object.assign(defaultSettings(sid), src.settings || {}),
+          lectures: Object.assign(base.lectures, src.lectures),
+          chapters: Object.assign(base.chapters, src.chapters),
+          mistakes: Array.isArray(src.mistakes) ? src.mistakes : base.mistakes
+        };
+      } else {
+        out.subjects[sid] = base;
+      }
+    });
+    return out;
+  }
+  // Legacy v1 flat AFM state
+  if (raw.lectures && raw.chapters) {
+    const root = defaultRootState();
+    const baseAfm = defaultSubjectData("afm");
+    root.subjects.afm = {
+      settings: Object.assign(defaultSettings("afm"), raw.settings || {}),
+      lectures: Object.assign(baseAfm.lectures, raw.lectures),
+      chapters: Object.assign(baseAfm.chapters, raw.chapters),
+      mistakes: Array.isArray(raw.mistakes) ? raw.mistakes : baseAfm.mistakes
+    };
+    root.updatedAt = raw.updatedAt || 0;
+    return root;
+  }
+  return defaultRootState();
+}
+
+let rootState = defaultRootState();
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) rootState = normalizeRootState(JSON.parse(saved));
+} catch (e) {}
+
+let activeSubject = rootState.activeSubject || "overview";
+let currentTab = "dashboard";
+let phaseFilter = "ALL";
+let chapterChartInstance = null;
+
+function curMeta() {
+  return SUBJECTS[activeSubject] || SUBJECTS.afm;
+}
+function curData() {
+  const sid = SUBJECTS[activeSubject] ? activeSubject : "afm";
+  if (!rootState.subjects[sid]) rootState.subjects[sid] = defaultSubjectData(sid);
+  return rootState.subjects[sid];
+}
+function getSettings(sid) {
+  const id = sid || (SUBJECTS[activeSubject] ? activeSubject : "afm");
+  if (!rootState.subjects[id]) rootState.subjects[id] = defaultSubjectData(id);
+  if (!rootState.subjects[id].settings) rootState.subjects[id].settings = defaultSettings(id);
+  return Object.assign(defaultSettings(id), rootState.subjects[id].settings);
+}
+
+function toHoursAtSpeed(durStr, sid) {
   if (!durStr) return 0;
   const [h, m, s] = durStr.split(":").map(Number);
-  const spd = Number(getSettings().speed) || 1.5;
+  const spd = Number(getSettings(sid).speed) || 1.5;
   return (h + m / 60 + s / 3600) / spd;
 }
 
-function formatPlannedNight(rawNight) {
-  const startStr = getSettings().startDate || "2026-12-16";
+function formatPlannedNight(rawNight, sid) {
+  const startStr = getSettings(sid).startDate || curMeta().defaultStartDate;
   const m = rawNight.match(/Nights?\s+(\d+)(?:-(\d+))?/i);
   if (!m) return rawNight;
   const n1 = parseInt(m[1], 10);
@@ -659,89 +1059,25 @@ function formatPlannedNight(rawNight) {
     return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
   };
   if (n2) {
-    const d1 = fmt(n1);
-    const d2 = fmt(n2);
+    const d1 = fmt(n1), d2 = fmt(n2);
     const m1 = d1.split(" ")[0], day1 = d1.split(" ")[1];
     const m2 = d2.split(" ")[0], day2 = d2.split(" ")[1];
-    const rangeStr = m1 === m2 ? `${m1} ${day1}-${day2}` : `${d1}-${d2}`;
-    return `Nights ${n1}-${n2} (${rangeStr})`;
+    return `Nights ${n1}-${n2} (${m1 === m2 ? m1 + " " + day1 + "-" + day2 : d1 + "-" + d2})`;
   }
   return `Night ${n1} (${fmt(n1)})`;
 }
 
-function getBaselineFinishDate() {
-  const startStr = getSettings().startDate || "2026-12-16";
-  const base = new Date(startStr + "T00:00:00");
-  if (isNaN(base.getTime())) return "2027-04-22";
-  const spd = Number(getSettings().speed) || 1.5;
-  const totalNights = Math.max(30, Math.round(128 * (1.5 / spd)));
+function getBaselineFinishDate(sid) {
+  const meta = SUBJECTS[sid || activeSubject] || SUBJECTS.afm;
+  const s = getSettings(meta.id);
+  const base = new Date(s.startDate + "T00:00:00");
+  if (isNaN(base.getTime())) return meta.defaultStartDate;
+  const totalNights = Math.max(30, Math.round(meta.totalNights * (1.5 / (Number(s.speed) || 1.5))));
   base.setDate(base.getDate() + totalNights - 1);
   return base.toISOString().slice(0, 10);
 }
 
-function applySettingsToUI() {
-  const s = getSettings();
-  const sub = document.getElementById("headerSubtitle");
-  if (sub) sub.textContent = `Prof. Rahul Danait (Eng) • ${s.studyWindow}`;
-  const spdLabel = `${s.speed}x`;
-  const kpiTitle = document.getElementById("kpiSpeedTitle");
-  if (kpiTitle) kpiTitle.textContent = `${spdLabel} Hours Watched`;
-  const chapHdr = document.getElementById("chapHrsHeader");
-  if (chapHdr) chapHdr.textContent = `${spdLabel} Left`;
-  const lecHdr = document.getElementById("lecHrsHeader");
-  if (lecHdr) lecHdr.textContent = `${spdLabel} Hrs`;
-
-  const pv = document.getElementById("presetVideoBtn");
-  const ps = document.getElementById("presetSolveBtn");
-  const pl = document.getElementById("presetLdrBtn");
-  if (pv) { pv.dataset.mins = s.videoMins; pv.dataset.label = `${spdLabel} Video Block`; pv.textContent = `Video ${s.videoMins}m`; }
-  if (ps) { ps.dataset.mins = s.solveMins; ps.textContent = `Solve ${s.solveMins}m`; }
-  if (pl) { pl.dataset.mins = s.ldrMins; pl.textContent = `LDR ${s.ldrMins}m`; }
-  if (!timerInterval) {
-    timerSeconds = Number(s.videoMins) * 60;
-    const lbl = document.getElementById("timerPhaseLabel");
-    if (lbl) lbl.textContent = `${spdLabel} Video Block`;
-    updateTimerDisplay();
-  }
-}
-
-function defaultState() {
-  const lectures = {};
-  SEED_ENTRIES.forEach(([id]) => {
-    lectures[id] = { status: "Not Started", start: "", finish: "", qs: "", clarity: "", ldr: "Pending", notes: "" };
-  });
-  const chapters = {};
-  CHAPTERS_META.forEach(([, chap]) => {
-    chapters[chap] = { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
-  });
-  return {
-    settings: defaultSettings(),
-    lectures,
-    chapters,
-    mistakes: [
-      {
-        id: "m_ex",
-        date: "2026-12-17",
-        chapter: "Foreign Exchange Risk Management",
-        ref: "3RD / ICAI Illus. 4",
-        type: "Forex Quote/Sign",
-        wrong: "Inverted bid/ask spread when converting home currency to FC",
-        rule: "[Example] Customer buys FC = Bank sells at Ask (higher rate)."
-      }
-    ]
-  };
-}
-
-let state = defaultState();
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    const parsed = JSON.parse(saved);
-    if (parsed && parsed.lectures && parsed.chapters) state = parsed;
-  }
-} catch (e) {}
-
-const SYNC_CFG_KEY = "ca_final_afm_sync_cfg_v1";
+// ── Cloud Sync (Firebase) ──
 let syncCfg = { url: "https://afm-nightly-tracker-default-rtdb.asia-southeast1.firebasedatabase.app", key: "" };
 try {
   const sc = localStorage.getItem(SYNC_CFG_KEY);
@@ -751,10 +1087,9 @@ try {
 function setSyncStatus(status, label) {
   const dot = document.getElementById("syncDot");
   const lbl = document.getElementById("syncLabel");
-  if (!dot || !lbl) return;
   const colors = { idle: "bg-slate-400", syncing: "bg-amber-400", ok: "bg-emerald-500", err: "bg-rose-500" };
-  dot.className = "w-2 h-2 rounded-full " + (colors[status] || "bg-slate-400");
-  lbl.textContent = label;
+  if (dot) dot.className = "absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white " + (colors[status] || "bg-slate-400");
+  if (lbl) lbl.textContent = label;
 }
 
 function getSyncEndpoint() {
@@ -764,9 +1099,7 @@ function getSyncEndpoint() {
     const u = new URL(syncCfg.url.trim());
     if (u.protocol !== "https:") return null;
     base = u.origin;
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
   const cleanKey = syncCfg.key.trim().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!cleanKey) return null;
   return `${base}/afm_tracker/${cleanKey}.json`;
@@ -807,7 +1140,7 @@ async function pushToCloud() {
     const res = await fetch(endpoint, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(encodeFbKeys(state))
+      body: JSON.stringify(encodeFbKeys(rootState))
     });
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
@@ -834,29 +1167,24 @@ async function pullFromCloud(silent) {
     const res = await fetch(endpoint);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const rawCloud = await res.json();
-    const cloud = rawCloud ? decodeFbKeys(rawCloud) : null;
-    if (cloud && cloud.lectures && cloud.chapters) {
-      if (!state.updatedAt || (cloud.updatedAt && cloud.updatedAt >= state.updatedAt)) {
-        state = cloud;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        applySettingsToUI();
-        switchTab(currentTab);
-      }
-      setSyncStatus("ok", "Synced");
-      const errBox = document.getElementById("syncErrorBox");
-      if (errBox) errBox.classList.add("hidden");
-      if (!silent) showToast("Pulled latest data from cloud!");
-      return true;
-    } else {
+    const cloud = rawCloud ? normalizeRootState(decodeFbKeys(rawCloud)) : null;
+    if (cloud && (!rootState.updatedAt || (cloud.updatedAt && cloud.updatedAt >= rootState.updatedAt))) {
+      rootState = cloud;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState)); } catch (e) {}
+      renderActive();
+    } else if (!rawCloud) {
       await pushToCloud();
-      if (!silent) showToast("Initialized cloud with local data!");
-      return true;
     }
+    setSyncStatus("ok", "Synced");
+    const errBox = document.getElementById("syncErrorBox");
+    if (errBox) errBox.classList.add("hidden");
+    if (!silent) showToast("Synced with cloud!");
+    return true;
   } catch (e) {
     setSyncStatus("err", "Sync Error");
     const errBox = document.getElementById("syncErrorBox");
     if (errBox) {
-      errBox.textContent = "Error (" + (e.message || "Network") + ") connecting to: " + endpoint;
+      errBox.textContent = "Error (" + (e.message || "Network") + ")";
       errBox.classList.remove("hidden");
     }
     if (!silent) showToast("Sync failed: " + (e.message || "Check URL/Rules"));
@@ -865,10 +1193,9 @@ async function pullFromCloud(silent) {
 }
 
 function saveState() {
-  state.updatedAt = Date.now();
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {}
+  rootState.updatedAt = Date.now();
+  updateLevelPillAndCelebrate(true);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState)); } catch (e) {}
   if (getSyncEndpoint()) {
     clearTimeout(_pushTimer);
     _pushTimer = setTimeout(pushToCloud, 600);
@@ -883,47 +1210,235 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2400);
 }
 
-// ── Navigation ──
-let currentTab = "dashboard";
-let phaseFilter = "ALL";
-let chapterChartInstance = null;
+// ── UI Sync Helpers ──
+function applyHeaderAndSettingsUI() {
+  const isOverview = activeSubject === "overview";
+  const lblMap = { overview: "All Subjects", afm: "AFM (Paper 2)", fr: "FR (Paper 1)" };
+  const sLbl = document.getElementById("activeSubjectLabel");
+  if (sLbl) sLbl.textContent = lblMap[activeSubject] || "All Subjects";
+  document.querySelectorAll("[data-subj-chk]").forEach(el => {
+    el.classList.toggle("hidden", el.dataset.subjChk !== activeSubject);
+  });
+  document.getElementById("mainNav").classList.toggle("hidden", isOverview);
 
-function switchTab(tab) {
-  currentTab = tab;
-  ["dashboard", "lectures", "mistakes"].forEach(t => {
-    document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
-  });
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    const active = btn.dataset.tab === tab;
-    btn.classList.toggle("tab-active", active);
-    btn.classList.toggle("text-slate-600", !active);
-  });
-  if (tab === "dashboard") renderDashboard();
-  if (tab === "lectures") renderLectures();
-  if (tab === "mistakes") renderMistakes();
+  if (isOverview) {
+    document.getElementById("headerTitle").textContent = "CA Final Nightly Tracker — All Subjects";
+    document.getElementById("headerSubtitle").textContent = "Combined Overview • AFM + FR";
+    document.getElementById("brandBadge").textContent = "CA";
+    document.getElementById("brandBadge").className = "w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold text-xs shadow-sm";
+    return;
+  }
+
+  const meta = curMeta();
+  const s = getSettings();
+  document.getElementById("headerTitle").textContent = meta.title;
+  document.getElementById("headerSubtitle").textContent = `${meta.faculty} • ${s.studyWindow}`;
+  document.getElementById("brandBadge").textContent = meta.code;
+  document.getElementById("brandBadge").className = `w-10 h-10 rounded-xl bg-gradient-to-br ${meta.accentGrad} flex items-center justify-center text-white font-extrabold text-xs shadow-sm`;
+
+  const spdLabel = `${s.speed}x`;
+  document.getElementById("kpiSpeedTitle").textContent = `${spdLabel} Hours Watched`;
+  document.getElementById("chapHrsHeader").textContent = `${spdLabel} Left`;
+  document.getElementById("lecHrsHeader").textContent = `${spdLabel} Hrs`;
+
+  const pv = document.getElementById("presetVideoBtn");
+  const ps = document.getElementById("presetSolveBtn");
+  const pl = document.getElementById("presetLdrBtn");
+  if (pv) { pv.dataset.mins = s.videoMins; pv.dataset.label = `${spdLabel} Video Block`; pv.textContent = `Video ${s.videoMins}m`; }
+  if (ps) { ps.dataset.mins = s.solveMins; ps.textContent = `Solve ${s.solveMins}m`; }
+  if (pl) { pl.dataset.mins = s.ldrMins; pl.textContent = `LDR ${s.ldrMins}m`; }
+  if (!timerInterval) {
+    timerSeconds = Number(s.videoMins) * 60;
+    document.getElementById("timerPhaseLabel").textContent = `${spdLabel} Video Block`;
+    updateTimerDisplay();
+  }
+
+  // Populate phase pills
+  const phases = Array.from(new Set(meta.entries.map(e => e[2])));
+  const totalItems = meta.entries.length;
+  const bar = document.getElementById("phaseFilterBar");
+  bar.innerHTML = `<button type="button" data-phase="ALL" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white ${phaseFilter === 'ALL' ? 'ring-2 ring-indigo-500' : ''}">All (${totalItems})</button>` +
+    phases.map(p => `<button type="button" data-phase="${p}" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold ${meta.phaseBadges[p] || 'bg-slate-100 text-slate-800'} ${phaseFilter === p ? 'ring-2 ring-slate-900' : ''}">${p}</button>`).join("") +
+    `<button type="button" data-phase="WC" class="phase-pill px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 ${phaseFilter === 'WC' ? 'ring-2 ring-slate-900' : ''}">Weekly Consolidation (${meta.totalWcs})</button>`;
+
+  // Populate Mistake Log dropdowns
+  document.getElementById("errChapter").innerHTML = meta.chapters.map(([, c]) => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("errType").innerHTML = meta.errorTypes.map(t => `<option value="${t}">${t}</option>`).join("");
+  document.getElementById("errDate").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("mistakeHeading").textContent = `Log a New ${meta.code} Mistake or Exam Trap`;
 }
 
-document.getElementById("mainNav").addEventListener("click", e => {
-  const btn = e.target.closest(".nav-btn");
-  if (btn) switchTab(btn.dataset.tab);
-});
+function renderActive() {
+  applyHeaderAndSettingsUI();
+  ["overview", "dashboard", "lectures", "mcqs", "resources", "mistakes"].forEach(v => {
+    const el = document.getElementById("view-" + v);
+    if (el) el.classList.add("hidden");
+  });
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    const act = btn.dataset.tab === currentTab;
+    btn.classList.toggle("tab-active", act);
+    btn.classList.toggle("text-slate-600", !act);
+  });
+  if (currentTab === "mcqs") {
+    document.getElementById("view-mcqs").classList.remove("hidden");
+    renderMcqTab();
+    return;
+  }
+  if (currentTab === "resources") {
+    document.getElementById("view-resources").classList.remove("hidden");
+    renderResourcesTab();
+    return;
+  }
+  if (activeSubject === "overview" && currentTab === "dashboard") {
+    document.getElementById("view-overview").classList.remove("hidden");
+    renderOverview();
+    return;
+  }
+  const targetView = activeSubject === "overview" ? "view-overview" : ("view-" + currentTab);
+  document.getElementById(targetView).classList.remove("hidden");
+  if (activeSubject === "overview") { renderOverview(); return; }
+  if (currentTab === "dashboard") renderDashboard();
+  if (currentTab === "lectures") renderLectures();
+  if (currentTab === "mistakes") renderMistakes();
+}
 
-document.getElementById("jumpToLecturesBtn").addEventListener("click", () => switchTab("lectures"));
+// ── Overview Render ──
+function renderOverview() {
+  let totalDone = 0, totalLecs = 0;
+  const cards = Object.keys(SUBJECTS).map(sid => {
+    const meta = SUBJECTS[sid];
+    const data = rootState.subjects[sid] || defaultSubjectData(sid);
+    let done = 0, hrsDone = 0, hrsTotal = 0, qs = 0, wcDone = 0;
+    meta.entries.forEach(([id, , , dur]) => {
+      const st = data.lectures[id] || {};
+      const h = toHoursAtSpeed(dur, sid);
+      if (dur) {
+        hrsTotal += h;
+        if (st.status === "Completed") { done++; hrsDone += h; }
+      } else if (st.status === "Completed") wcDone++;
+      qs += Number(st.qs) || 0;
+    });
+    totalDone += done;
+    totalLecs += meta.totalLectures;
+    const pct = meta.totalLectures ? Math.round((done / meta.totalLectures) * 100) : 0;
+    const spd = getSettings(sid).speed;
+    return `
+      <div class="glass-card p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${meta.accentGrad} text-white font-extrabold text-xs flex items-center justify-center">${meta.code}</div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${meta.code} — ${meta.faculty}</h3>
+              <p class="text-[11px] text-slate-500">Starts ${getSettings(sid).startDate} • ${meta.totalNights} nights plan</p>
+            </div>
+          </div>
+          <span class="text-xl font-extrabold text-indigo-600">${pct}%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r ${meta.accentGrad} rounded-full" style="width:${pct}%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="p-2 rounded-xl bg-slate-50"><div class="font-bold text-slate-900">${done}/${meta.totalLectures}</div><div class="text-[10px] text-slate-500">Lectures</div></div>
+          <div class="p-2 rounded-xl bg-slate-50"><div class="font-bold text-slate-900">${hrsDone.toFixed(1)}/${hrsTotal.toFixed(1)}h</div><div class="text-[10px] text-slate-500">@ ${spd}x</div></div>
+          <div class="p-2 rounded-xl bg-slate-50"><div class="font-bold text-slate-900">${qs}</div><div class="text-[10px] text-slate-500">Qs Solved</div></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>${wcDone}/${meta.totalWcs} WCs • ${(data.mistakes || []).length} mistakes logged</span>
+          <button type="button" data-open-subj="${sid}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white font-semibold transition">Open ${meta.code} →</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  const ovPct = totalLecs ? Math.round((totalDone / totalLecs) * 100) : 0;
+  document.getElementById("ovTotalPct").textContent = `${ovPct}%`;
+  document.getElementById("ovTotalSub").textContent = `${totalDone} / ${totalLecs} lectures completed`;
+  document.getElementById("ovTotalBar").style.width = `${ovPct}%`;
+  document.getElementById("ovCardsGrid").innerHTML = cards;
+
+  // Render Level, XP Breakdown, Badges & Rank Ladder
+  const st = updateLevelPillAndCelebrate(false);
+  document.getElementById("ovLvBadge").textContent = `Lv.${st.curRank[0]}`;
+  document.getElementById("ovRankName").textContent = st.curRank[1];
+  document.getElementById("ovStreakPill").innerHTML = `<span class="${st.streak.current > 0 ? 'flame-live' : 'flame-idle'}">🔥</span> ${st.streak.current}-day streak`;
+  const bufPill = document.getElementById("ovBufferPill");
+  if (st.streak.bufferUsed) {
+    bufPill.textContent = "Buffer active today";
+    bufPill.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800";
+  } else {
+    bufPill.textContent = "1-day buffer ready";
+    bufPill.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800";
+  }
+  document.getElementById("ovXpBig").textContent = `${st.totalXp.toLocaleString()} XP`;
+  document.getElementById("ovBestStreak").textContent = `Best streak: ${st.streak.best} days (+${st.streakXp} streak XP)`;
+  document.getElementById("ovXpSub").textContent = st.nextRank
+    ? `${st.totalXp.toLocaleString()} / ${st.nextRank[2].toLocaleString()} XP • ${(st.nextRank[2] - st.totalXp).toLocaleString()} XP to ${st.nextRank[1]}`
+    : `MAX RANK reached! (${st.totalXp.toLocaleString()} XP)`;
+  document.getElementById("ovXpBar").style.width = `${st.pctToNext}%`;
+
+  const denom = st.baseXp || 1;
+  document.getElementById("ovXpBreakdown").innerHTML = Object.keys(SUBJECTS).map(sid => {
+    const b = st.bySubj[sid];
+    const meta = SUBJECTS[sid];
+    const share = st.baseXp > 0 ? Math.round((b.subjXp / denom) * 100) : 0;
+    return `
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+        <div class="flex justify-between font-bold text-slate-900">
+          <span>${meta.code} Contribution</span><span class="text-indigo-600">${b.subjXp.toLocaleString()} XP (${share}%)</span>
+        </div>
+        <div class="flex justify-between text-slate-600"><span>Lectures (${b.lecs} × 50)</span><span>${b.lecXp} XP</span></div>
+        <div class="flex justify-between text-slate-600"><span>Weekly Consol. (${b.wcs} × 100)</span><span>${b.wcXp} XP</span></div>
+        <div class="flex justify-between text-slate-600"><span>Questions (${b.qs} × 5)</span><span>${b.qsXp} XP</span></div>
+        <div class="flex justify-between text-slate-600"><span>ICAI SM/RTP (${b.icai} × 75) + Rev (${b.revs} × 40)</span><span>${b.icaiXp + b.revXp} XP</span></div>
+        <div class="flex justify-between text-slate-600"><span>Mistakes Logged (${b.mistakes} × 15)</span><span>${b.misXp} XP</span></div>
+      </div>`;
+  }).join("");
+
+  const unlockedCount = st.badges.filter(b => b.unlocked).length;
+  document.getElementById("ovBadgeCount").textContent = unlockedCount;
+  document.getElementById("ovBadgesGrid").innerHTML = st.badges.map(b => `
+    <div class="p-3 rounded-xl border text-left transition ${b.unlocked ? 'bg-indigo-50/60 border-indigo-200' : 'bg-slate-50 border-slate-200 opacity-50 grayscale'}">
+      <div class="text-xl">${b.icon}</div>
+      <div class="text-xs font-bold text-slate-900 mt-1">${b.name}</div>
+      <div class="text-[10px] text-slate-500 leading-tight mt-0.5">${b.desc}</div>
+    </div>`).join("");
+
+  document.getElementById("ovRankLadder").innerHTML = RANKS.map(([lv, name, xp]) => {
+    const isCur = lv === st.curRank[0];
+    const isDone = lv < st.curRank[0];
+    return `
+      <div class="flex items-center justify-between px-3 py-2 rounded-xl text-xs ${isCur ? 'bg-indigo-600 text-white font-bold shadow-sm' : (isDone ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-50 text-slate-600')}">
+        <span>${isDone ? '✓ ' : (isCur ? '▶ ' : '')}Lv.${lv} — ${name}</span>
+        <span class="font-mono text-[11px] ${isCur ? 'text-indigo-100' : 'opacity-75'}">${xp.toLocaleString()} XP</span>
+      </div>`;
+  }).join("");
+}
+
+document.getElementById("ovCardsGrid").addEventListener("click", e => {
+  const btn = e.target.closest("[data-open-subj]");
+  if (!btn) return;
+  activeSubject = btn.dataset.openSubj;
+  phaseFilter = "ALL";
+  currentTab = "dashboard";
+  rootState.activeSubject = activeSubject;
+  saveState();
+  renderActive();
+});
 
 // ── Dashboard Render ──
 function renderDashboard() {
+  const meta = curMeta();
+  const data = curData();
+  const s = getSettings();
+
   let lecDone = 0, wcDone = 0, hrsDone = 0, hrsTotal = 0, qsTotal = 0, rewatchCount = 0;
   let minStart = null, maxFinish = null;
 
-  SEED_ENTRIES.forEach(([id, , , dur]) => {
-    const st = state.lectures[id] || {};
-    const h15 = toHoursAtSpeed(dur);
-    if (id.endsWith("RD")) {
-      hrsTotal += h15;
-      if (st.status === "Completed") {
-        lecDone++;
-        hrsDone += h15;
-      }
+  meta.entries.forEach(([id, , , dur]) => {
+    const st = data.lectures[id] || {};
+    const h = toHoursAtSpeed(dur);
+    if (dur) {
+      hrsTotal += h;
+      if (st.status === "Completed") { lecDone++; hrsDone += h; }
     } else {
       if (st.status === "Completed") wcDone++;
     }
@@ -933,21 +1448,20 @@ function renderDashboard() {
     if (st.finish && (!maxFinish || st.finish > maxFinish)) maxFinish = st.finish;
   });
 
-  document.getElementById("navBadge").textContent = `${lecDone}/115`;
+  document.getElementById("navBadge").textContent = `${lecDone}/${meta.totalLectures}`;
   document.getElementById("kpiLectures").textContent = lecDone;
-  document.getElementById("kpiWcSub").textContent = `${wcDone} / 18 Weekly Consolidations`;
+  document.getElementById("kpiLecturesTotal").textContent = `/ ${meta.totalLectures} lectures`;
+  document.getElementById("kpiWcSub").textContent = `${wcDone} / ${meta.totalWcs} Weekly Consolidations`;
   document.getElementById("kpiHours").textContent = hrsDone.toFixed(1);
-  const totLbl = document.getElementById("kpiHoursTotalLabel");
-  if (totLbl) totLbl.textContent = `/ ${hrsTotal.toFixed(1)} hrs @ ${getSettings().speed}x`;
+  document.getElementById("kpiHoursTotalLabel").textContent = `/ ${hrsTotal.toFixed(1)} hrs @ ${s.speed}x`;
   const pctHrs = hrsTotal > 0 ? (hrsDone / hrsTotal) * 100 : 0;
   document.getElementById("kpiHoursBar").style.width = `${pctHrs.toFixed(1)}%`;
   document.getElementById("kpiQuestions").textContent = qsTotal.toLocaleString();
   document.getElementById("kpiRewatchSub").textContent = `${rewatchCount} flagged for Re-Watch`;
 
-  // Pace projection
   const baseFinish = getBaselineFinishDate();
   let projStr = baseFinish;
-  let paceText = `Baseline: ${baseFinish} (${getSettings().speed}x plan)`;
+  let paceText = `Baseline: ${baseFinish} (${s.speed}x plan)`;
   if (hrsDone > 0 && minStart && maxFinish) {
     const days = Math.max(1, Math.round((new Date(maxFinish) - new Date(minStart)) / 86400000) + 1);
     const rate = Math.max(0.4, hrsDone / days);
@@ -961,26 +1475,25 @@ function renderDashboard() {
   document.getElementById("kpiPaceSub").textContent = paceText;
 
   // Tonight's Mission
-  const pending = SEED_ENTRIES.filter(([id]) => (state.lectures[id] || {}).status !== "Completed");
+  const pending = meta.entries.filter(([id]) => (data.lectures[id] || {}).status !== "Completed");
   const tonightEl = document.getElementById("tonightList");
   if (pending.length === 0) {
     document.getElementById("tonightNightLabel").textContent = "All Complete!";
-    tonightEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Congratulations! You've completed all 115 lectures and 18 Weekly Consolidations.</div>`;
+    tonightEl.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Congratulations! You've completed all ${meta.totalLectures} ${meta.code} lectures!</div>`;
   } else {
     const targetNight = pending[0][4];
-    const targetNightFormatted = formatPlannedNight(targetNight);
-    document.getElementById("tonightNightLabel").textContent = targetNightFormatted;
+    document.getElementById("tonightNightLabel").textContent = formatPlannedNight(targetNight);
     const tonightItems = pending.filter(item => item[4] === targetNight).slice(0, 3);
     tonightEl.innerHTML = tonightItems.map(([id, chap, phase, dur, , note]) => {
       const isWc = id.startsWith("WC-");
-      const h15 = dur ? `${toHoursAtSpeed(dur).toFixed(2)}h @ ${getSettings().speed}x` : "Practice & LDR";
+      const hTxt = dur ? `${toHoursAtSpeed(dur).toFixed(2)}h @ ${s.speed}x` : "Practice & LDR";
       return `
         <div class="tonight-item flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
           <div class="flex items-center gap-2.5">
             <span class="px-2 py-0.5 rounded-md text-xs font-bold ${isWc ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${id}</span>
             <div>
               <div class="text-xs font-bold text-slate-900">${chap}</div>
-              <div class="text-[11px] text-slate-500">${phase} • ${h15}${note ? ' • ' + note : ''}</div>
+              <div class="text-[11px] text-slate-500">${phase} • ${hTxt}${note ? ' • ' + note : ''}</div>
             </div>
           </div>
           <button type="button" data-quick-done="${id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -991,46 +1504,43 @@ function renderDashboard() {
   }
 
   // Chapter Table & Chart Data
-  const CHAPTER_COLORS = [
-    "#0284c7", "#2563eb", "#0d9488", "#059669",
-    "#7c3aed", "#9333ea", "#c026d3", "#14b8a6",
-    "#06b6d4", "#ea580c", "#d97706", "#db2777",
-    "#e11d48", "#4f46e5", "#65a30d", "#0891b2"
-  ];
   const hexToRgba = (hex, alpha) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   };
-  const labels = [], doneArr = [], remArr = [], doneColors = [], remBgColors = [], remBorderColors = [];
   const isDark = document.documentElement.classList.contains("dark");
-  const tbody = document.getElementById("chapterTableBody");
-  tbody.innerHTML = CHAPTERS_META.map(([phase, chap], idx) => {
-    const chLecs = SEED_ENTRIES.filter(([id, c]) => id.endsWith("RD") && c === chap);
+  const labels = [], doneArr = [], remArr = [], doneColors = [], remBgColors = [], remBorderColors = [];
+
+  // Dynamic chart height so 31 FR chapters stay readable
+  const chartBox = document.getElementById("chartContainer");
+  chartBox.style.height = meta.chapters.length > 20 ? "580px" : "320px";
+  document.getElementById("chartTitle").textContent = `${meta.code} — Chapter-Wise Lecture Progress`;
+
+  document.getElementById("chapterTableBody").innerHTML = meta.chapters.map(([phase, chap], idx) => {
+    const chLecs = meta.entries.filter(([id, c, , dur]) => dur && c === chap);
     const total = chLecs.length;
     let done = 0, hrsLeft = 0, qs = 0;
     chLecs.forEach(([id, , , dur]) => {
-      const st = state.lectures[id] || {};
+      const st = data.lectures[id] || {};
       if (st.status === "Completed") done++;
       else hrsLeft += toHoursAtSpeed(dur);
       qs += Number(st.qs) || 0;
     });
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     const chColor = CHAPTER_COLORS[idx % CHAPTER_COLORS.length];
-    labels.push(chap.length > 24 ? chap.slice(0, 22) + "…" : chap);
+    labels.push(chap.length > 26 ? chap.slice(0, 24) + "…" : chap);
     doneArr.push(done);
     remArr.push(total - done);
     doneColors.push(chColor);
     remBgColors.push(hexToRgba(chColor, isDark ? 0.30 : 0.22));
     remBorderColors.push(hexToRgba(chColor, isDark ? 0.85 : 0.70));
 
-    const chState = state.chapters[chap] || { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
-    const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
+    const chState = data.chapters[chap] || { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
+    const badgeCls = meta.phaseBadges[phase] || "bg-slate-100 text-slate-700";
 
     return `
       <tr class="hover:bg-slate-50/80">
-        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeCls}">${phase}</span></td>
+        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap ${badgeCls}">${phase}</span></td>
         <td class="py-2.5 px-3 font-medium text-slate-900"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${chColor}"></span>${chap}</td>
         <td class="py-2.5 px-3 text-right font-semibold">${done} / ${total}</td>
         <td class="py-2.5 px-3">
@@ -1042,7 +1552,7 @@ function renderDashboard() {
         <td class="py-2.5 px-3 text-right text-slate-600">${hrsLeft.toFixed(1)}h</td>
         <td class="py-2.5 px-3 text-right font-medium text-slate-800">${qs}</td>
         <td class="py-2.5 px-3 text-center">
-          <select data-chap="${chap}" data-field="difficulty" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white">
+          <select data-chap="${chap.replace(/"/g, '&quot;')}" data-field="difficulty" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white">
             <option value="" ${chState.difficulty === "" ? "selected" : ""}>Rate...</option>
             <option value="1 - Easy" ${chState.difficulty === "1 - Easy" ? "selected" : ""}>1 - Easy</option>
             <option value="2 - Moderate" ${chState.difficulty === "2 - Moderate" ? "selected" : ""}>2 - Moderate</option>
@@ -1052,19 +1562,18 @@ function renderDashboard() {
           </select>
         </td>
         <td class="py-2.5 px-3 text-center">
-          <select data-chap="${chap}" data-field="icai" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 ${chState.icai === 'Done' ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'bg-white'}">
+          <select data-chap="${chap.replace(/"/g, '&quot;')}" data-field="icai" class="chap-input text-[11px] rounded-lg border border-slate-200 px-2 py-1 ${chState.icai === 'Done' ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'bg-white'}">
             <option value="Not Started" ${chState.icai === "Not Started" ? "selected" : ""}>Not Started</option>
             <option value="In Progress" ${chState.icai === "In Progress" ? "selected" : ""}>In Progress</option>
             <option value="Done" ${chState.icai === "Done" ? "selected" : ""}>Done</option>
           </select>
         </td>
-        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev1" value="${chState.rev1 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
-        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev2" value="${chState.rev2 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
-        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap}" data-field="rev3" value="${chState.rev3 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap.replace(/"/g, '&quot;')}" data-field="rev1" value="${chState.rev1 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap.replace(/"/g, '&quot;')}" data-field="rev2" value="${chState.rev2 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
+        <td class="py-2.5 px-3 text-center"><input type="date" data-chap="${chap.replace(/"/g, '&quot;')}" data-field="rev3" value="${chState.rev3 || ''}" class="chap-input text-[11px] rounded-lg border border-slate-200 px-1.5 py-1 bg-white" /></td>
       </tr>`;
   }).join("");
 
-  // Chart.js Render
   const ctx = document.getElementById("chapterChart").getContext("2d");
   if (chapterChartInstance) chapterChartInstance.destroy();
   const tickColor = isDark ? "#cbd5e1" : "#334155";
@@ -1084,59 +1593,27 @@ function renderDashboard() {
       maintainAspectRatio: false,
       scales: {
         x: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
-        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { size: 11, weight: "500" } } }
+        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { size: 10.5, weight: "500" } } }
       },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: { color: tickColor, font: { size: 11 } }
-        }
-      }
+      plugins: { legend: { position: "bottom", labels: { color: tickColor, font: { size: 11 } } } }
     }
   });
 }
 
-document.getElementById("tonightList").addEventListener("click", e => {
-  const btn = e.target.closest("[data-quick-done]");
-  if (!btn) return;
-  const id = btn.dataset.quickDone;
-  const today = new Date().toISOString().slice(0, 10);
-  const st = state.lectures[id];
-  st.status = "Completed";
-  if (!st.start) st.start = today;
-  if (!st.finish) st.finish = today;
-  saveState();
-  if (typeof confetti === "function") confetti({ particleCount: 45, spread: 55, origin: { y: 0.7 } });
-  showToast(`Marked ${id} as Completed!`);
-  renderDashboard();
-});
-
-document.getElementById("chapterTableBody").addEventListener("change", e => {
-  const el = e.target.closest(".chap-input");
-  if (!el) return;
-  const chap = el.dataset.chap;
-  const field = el.dataset.field;
-  state.chapters[chap][field] = el.value;
-  saveState();
-  showToast(`Updated ${chap}`);
-  if (field === "icai") renderDashboard();
-});
-
 // ── Lecture Tracker Render ──
 function renderLectures() {
+  const meta = curMeta();
+  const data = curData();
   const q = document.getElementById("lecSearch").value.trim().toLowerCase();
   const sFilter = document.getElementById("statusFilter").value;
 
-  const rows = SEED_ENTRIES.filter(([id, chap, phase, , night, note]) => {
-    const st = state.lectures[id] || {};
+  const rows = meta.entries.filter(([id, chap, phase, , night, note]) => {
+    const st = data.lectures[id] || {};
     if (phaseFilter === "WC" && !id.startsWith("WC-")) return false;
     if (phaseFilter !== "ALL" && phaseFilter !== "WC" && phase !== phaseFilter) return false;
     if (sFilter === "REWATCH" && !(Number(st.clarity) > 0 && Number(st.clarity) <= 2)) return false;
     if (sFilter !== "ALL" && sFilter !== "REWATCH" && st.status !== sFilter) return false;
-    if (q) {
-      const hay = `${id} ${chap} ${phase} ${night} ${note} ${st.notes || ""}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
+    if (q && !`${id} ${chap} ${phase} ${night} ${note} ${st.notes || ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -1148,21 +1625,28 @@ function renderLectures() {
 
   tbody.innerHTML = rows.map(([id, chap, phase, dur, night, defaultNote]) => {
     const isWc = id.startsWith("WC-");
-    const st = state.lectures[id] || {};
-    const h15 = dur ? toHoursAtSpeed(dur).toFixed(2) : "—";
-    const badgeCls = PHASE_BADGES[phase] || "bg-slate-100 text-slate-700";
+    const st = data.lectures[id] || {};
+    const hVal = dur ? toHoursAtSpeed(dur).toFixed(2) : "—";
+    const badgeCls = meta.phaseBadges[phase] || "bg-slate-100 text-slate-700";
     const rewatch = Number(st.clarity) > 0 && Number(st.clarity) <= 2;
     const statusCls = st.status === "Completed" ? "bg-emerald-100 text-emerald-800 border-emerald-200" : (st.status === "In Progress" ? "bg-sky-100 text-sky-800 border-sky-200" : "bg-slate-50 text-slate-700 border-slate-200");
 
     return `
       <tr class="${isWc ? 'wc-row bg-amber-50/80' : 'hover:bg-slate-50'}">
-        <td class="py-2 px-2.5 font-bold ${isWc ? 'text-amber-800' : 'text-indigo-700'} whitespace-nowrap">${id}</td>
+        <td class="py-2 px-2.5 font-bold ${isWc ? 'text-amber-800' : 'text-indigo-700'} whitespace-nowrap">
+          <div>${id}</div>
+          ${!isWc ? `<button type="button" onclick="watchLecture('${id}')" class="mt-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition" title="Open JK Shah Mulund &amp; auto-copy code ${id}">▶ Watch</button>` : ''}
+        </td>
         <td class="py-2 px-2.5">
-          <div class="font-semibold text-slate-900">${chap}</div>
+          <div class="font-semibold text-slate-900 flex flex-wrap items-center gap-1.5">
+            <span>${chap}</span>
+            ${(rootState.mcqTopicStats && rootState.mcqTopicStats[activeSubject] && rootState.mcqTopicStats[activeSubject][chap] && rootState.mcqTopicStats[activeSubject][chap].needsRevision) ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold">⚠ &lt;70%</span>` : ''}
+            <button type="button" onclick="openChapterMcqs('${activeSubject}','${chap.replace(/'/g, "\'")}')" class="px-1.5 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[9px] font-bold">MCQ</button>
+          </div>
           <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold ${badgeCls}">${phase}</span>
         </td>
         <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${formatPlannedNight(night)}</td>
-        <td class="py-2 px-2.5 text-right font-mono text-slate-700">${h15}</td>
+        <td class="py-2 px-2.5 text-right font-mono text-slate-700">${hVal}</td>
         <td class="py-2 px-2.5 text-center">
           <select data-id="${id}" data-field="status" class="lec-input text-[11px] font-semibold rounded-lg border px-2 py-1 ${statusCls}">
             <option value="Not Started" ${st.status === "Not Started" ? "selected" : ""}>Not Started</option>
@@ -1191,10 +1675,240 @@ function renderLectures() {
             <option value="No" ${st.ldr === "No" ? "selected" : ""}>No</option>
           </select>
         </td>
-        <td class="py-2 px-2.5"><input type="text" data-id="${id}" data-field="notes" value="${(st.notes || defaultNote || '').replace(/"/g, '&quot;')}" placeholder="Notes / formulas..." class="lec-input w-44 text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white" /></td>
+        <td class="py-2 px-2.5"><input type="text" data-id="${id}" data-field="notes" value="${(st.notes || defaultNote || '').replace(/"/g, '&quot;')}" placeholder="Notes / key points..." class="lec-input w-44 text-[11px] rounded-lg border border-slate-200 px-2 py-1 bg-white" /></td>
       </tr>`;
   }).join("");
 }
+
+// ── Mistake Log Render ──
+function renderMistakes() {
+  const data = curData();
+  document.getElementById("mistakeCount").textContent = data.mistakes.length;
+  const tbody = document.getElementById("mistakeTableBody");
+  if (!data.mistakes.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No mistakes logged yet. Add your first exam trap above!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.mistakes.map(m => `
+    <tr class="hover:bg-fuchsia-50/40">
+      <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${m.date}</td>
+      <td class="py-2.5 px-3 font-medium text-slate-900">${m.chapter}</td>
+      <td class="py-2.5 px-3 text-slate-700">${m.ref}</td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-fuchsia-100 text-fuchsia-800">${m.type}</span></td>
+      <td class="py-2.5 px-3 text-slate-700">${m.wrong}</td>
+      <td class="py-2.5 px-3 font-medium text-emerald-800">${m.rule}</td>
+      <td class="py-2.5 px-3 text-center"><button type="button" data-del-mistake="${m.id}" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1">✕</button></td>
+    </tr>`).join("");
+}
+
+// ── Levels, XP, 1-Day Buffer Streak & Badges (Solo, Overall) ──
+const RANKS = [
+  [1, "Bronze III", 0],
+  [2, "Bronze I", 300],
+  [3, "Silver II", 800],
+  [4, "Gold III", 1600],
+  [5, "Gold I", 2800],
+  [6, "Platinum II", 4500],
+  [7, "Diamond III", 6800],
+  [8, "Diamond I", 9800],
+  [9, "Master", 13500],
+  [10, "Grandmaster", 18000]
+];
+
+let _lastKnownLevel = null;
+
+function computeStreakWithBuffer(dateSet) {
+  const dates = Array.from(dateSet).filter(Boolean).sort();
+  if (!dates.length) return { current: 0, best: 0, bufferUsed: false };
+  const toDays = (str) => Math.floor(new Date(str + "T00:00:00Z").getTime() / 86400000);
+  const nums = dates.map(toDays);
+
+  // Best streak with 1-day buffer (gap <= 2 days keeps streak alive)
+  let best = 1, run = 1;
+  for (let i = 1; i < nums.length; i++) {
+    const gap = nums[i] - nums[i - 1];
+    if (gap >= 1 && gap <= 2) run++;
+    else if (gap > 2) run = 1;
+    if (run > best) best = run;
+  }
+
+  // Current streak relative to today (allow 1-day buffer: diff <= 2 from today keeps alive)
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayNum = toDays(todayStr);
+  const lastNum = nums[nums.length - 1];
+  const gapFromToday = todayNum - lastNum;
+  if (gapFromToday > 2) return { current: 0, best, bufferUsed: false };
+
+  let current = 1;
+  for (let i = nums.length - 1; i > 0; i--) {
+    const gap = nums[i] - nums[i - 1];
+    if (gap >= 1 && gap <= 2) current++;
+    else if (gap > 2) break;
+  }
+  const bufferUsed = gapFromToday === 2;
+  return { current, best, bufferUsed };
+}
+
+function computeProgressStats() {
+  const allDates = new Set();
+  const bySubj = {};
+  let totalLecs = 0, totalWcs = 0, totalQs = 0, totalIcai = 0, totalMistakes = 0;
+  let anyPhaseComplete = false, anyHalfSubj = false, anyFullSubj = false;
+
+  Object.keys(SUBJECTS).forEach(sid => {
+    const meta = SUBJECTS[sid];
+    const data = rootState.subjects[sid] || defaultSubjectData(sid);
+    let lecs = 0, wcs = 0, qs = 0, icai = 0, revs = 0;
+    const mistakes = (data.mistakes || []).length;
+
+    const phaseDone = {}, phaseTot = {};
+    meta.entries.forEach(([id, , phase, dur]) => {
+      const st = data.lectures[id] || {};
+      if (dur) {
+        phaseTot[phase] = (phaseTot[phase] || 0) + 1;
+        if (st.status === "Completed") {
+          lecs++;
+          phaseDone[phase] = (phaseDone[phase] || 0) + 1;
+          if (st.finish) allDates.add(st.finish);
+        }
+      } else {
+        if (st.status === "Completed") {
+          wcs++;
+          if (st.finish) allDates.add(st.finish);
+        }
+      }
+      qs += Number(st.qs) || 0;
+    });
+
+    Object.keys(phaseTot).forEach(p => {
+      if (phaseTot[p] > 0 && phaseDone[p] === phaseTot[p]) anyPhaseComplete = true;
+    });
+    if (meta.totalLectures > 0 && lecs >= meta.totalLectures * 0.5) anyHalfSubj = true;
+    if (meta.totalLectures > 0 && lecs === meta.totalLectures) anyFullSubj = true;
+
+    Object.values(data.chapters || {}).forEach(ch => {
+      if (ch.icai === "Done") icai++;
+      if (ch.rev1) revs++;
+      if (ch.rev2) revs++;
+      if (ch.rev3) revs++;
+    });
+
+    const lecXp = lecs * 50;
+    const wcXp = wcs * 100;
+    const qsXp = qs * 5;
+    const icaiXp = icai * 75;
+    const revXp = revs * 40;
+    const misXp = mistakes * 15;
+    const subjXp = lecXp + wcXp + qsXp + icaiXp + revXp + misXp;
+
+    bySubj[sid] = { lecs, wcs, qs, icai, revs, mistakes, lecXp, wcXp, qsXp, icaiXp, revXp, misXp, subjXp };
+    totalLecs += lecs;
+    totalWcs += wcs;
+    totalQs += qs;
+    totalIcai += icai;
+    totalMistakes += mistakes;
+  });
+
+  const streak = computeStreakWithBuffer(allDates);
+  const streakXp = streak.current * 20;
+  const baseXp = Object.values(bySubj).reduce((a, b) => a + b.subjXp, 0);
+  const mcqXp = (rootState.mcqHistory || []).reduce((s, h) => s + (Number(h.xp) || 0), 0);
+  const totalXp = baseXp + streakXp + mcqXp;
+
+  let curRank = RANKS[0], nextRank = RANKS[1];
+  for (let i = 0; i < RANKS.length; i++) {
+    if (totalXp >= RANKS[i][2]) {
+      curRank = RANKS[i];
+      nextRank = RANKS[i + 1] || null;
+    }
+  }
+  const pctToNext = nextRank ? Math.min(100, Math.round(((totalXp - curRank[2]) / (nextRank[2] - curRank[2])) * 100)) : 100;
+
+  const badges = [
+    { icon: "🎬", name: "First Lecture", desc: "Complete 1 lecture", unlocked: totalLecs >= 1 },
+    { icon: "🧱", name: "Week Warrior", desc: "Complete 1 Weekly Consol.", unlocked: totalWcs >= 1 },
+    { icon: "🔥", name: "Streak 3", desc: "3-day study streak", unlocked: streak.best >= 3 },
+    { icon: "⚡", name: "Streak 7", desc: "7-day study streak", unlocked: streak.best >= 7 },
+    { icon: "🛡️", name: "Mistake Log", desc: "Log 2+ exam traps", unlocked: totalMistakes >= 2 },
+    { icon: "🧮", name: "Sum Crusher 50", desc: "Solve 50 questions", unlocked: totalQs >= 50 },
+    { icon: "👑", name: "Streak 21", desc: "21-day unstoppable habit", unlocked: streak.best >= 21 },
+    { icon: "📚", name: "ICAI Finisher", desc: "3 chapters SM/RTP Done", unlocked: totalIcai >= 3 },
+    { icon: "🎯", name: "Phase Slayer", desc: "Finish 1 full phase", unlocked: anyPhaseComplete },
+    { icon: "💯", name: "Sum Crusher 200", desc: "Solve 200 questions", unlocked: totalQs >= 200 },
+    { icon: "🌗", name: "Halfway Hero", desc: "50% of any subject", unlocked: anyHalfSubj },
+    { icon: "🏆", name: "Syllabus Legend", desc: "100% of any subject", unlocked: anyFullSubj }
+  ];
+
+  return { totalXp, baseXp, streakXp, streak, curRank, nextRank, pctToNext, bySubj, badges };
+}
+
+function updateLevelPillAndCelebrate(allowCelebrate) {
+  const st = computeProgressStats();
+  const pl = document.getElementById("pillLv");
+  const ps = document.getElementById("pillStreak");
+  const px = document.getElementById("pillXp");
+  if (pl) pl.textContent = `Lv.${st.curRank[0]}`;
+  if (ps) ps.innerHTML = `<span class="${st.streak.current > 0 ? 'flame-live' : 'flame-idle'}">🔥</span> ${st.streak.current}d`;
+  if (px) px.textContent = `${st.totalXp.toLocaleString()} XP`;
+
+  if (allowCelebrate && _lastKnownLevel !== null && st.curRank[0] > _lastKnownLevel) {
+    document.getElementById("levelUpTitle").textContent = `Lv.${st.curRank[0]} — ${st.curRank[1]}`;
+    document.getElementById("levelUpSub").textContent = `${st.totalXp.toLocaleString()} XP reached across your CA Final prep!`;
+    document.getElementById("levelUpModal").classList.remove("hidden");
+    if (typeof confetti === "function") confetti({ particleCount: 100, spread: 75, origin: { y: 0.55 } });
+  }
+  _lastKnownLevel = st.curRank[0];
+  return st;
+}
+
+// ── Event Listeners ──
+document.getElementById("subjectSwitcher").addEventListener("click", e => {
+  const btn = e.target.closest(".subj-btn");
+  if (!btn) return;
+  activeSubject = btn.dataset.subj;
+  phaseFilter = "ALL";
+  if (activeSubject !== "overview") rootState.activeSubject = activeSubject;
+  saveState();
+  renderActive();
+});
+
+document.getElementById("mainNav").addEventListener("click", e => {
+  const btn = e.target.closest(".nav-btn");
+  if (!btn) return;
+  currentTab = btn.dataset.tab;
+  renderActive();
+});
+
+document.getElementById("jumpToLecturesBtn").addEventListener("click", () => {
+  currentTab = "lectures";
+  renderActive();
+});
+
+document.getElementById("tonightList").addEventListener("click", e => {
+  const btn = e.target.closest("[data-quick-done]");
+  if (!btn) return;
+  const id = btn.dataset.quickDone;
+  const today = new Date().toISOString().slice(0, 10);
+  const st = curData().lectures[id];
+  st.status = "Completed";
+  if (!st.start) st.start = today;
+  if (!st.finish) st.finish = today;
+  saveState();
+  if (typeof confetti === "function") confetti({ particleCount: 45, spread: 55, origin: { y: 0.7 } });
+  showToast(`Marked ${id} as Completed!`);
+  renderDashboard();
+});
+
+document.getElementById("chapterTableBody").addEventListener("change", e => {
+  const el = e.target.closest(".chap-input");
+  if (!el) return;
+  const data = curData();
+  if (!data.chapters[el.dataset.chap]) data.chapters[el.dataset.chap] = { difficulty: "", icai: "Not Started", rev1: "", rev2: "", rev3: "" };
+  data.chapters[el.dataset.chap][el.dataset.field] = el.value;
+  saveState();
+  showToast(`Updated ${el.dataset.chap}`);
+  if (el.dataset.field === "icai") renderDashboard();
+});
 
 document.getElementById("lecSearch").addEventListener("input", renderLectures);
 document.getElementById("statusFilter").addEventListener("change", renderLectures);
@@ -1202,10 +1916,7 @@ document.getElementById("phaseFilterBar").addEventListener("click", e => {
   const pill = e.target.closest(".phase-pill");
   if (!pill) return;
   phaseFilter = pill.dataset.phase;
-  document.querySelectorAll(".phase-pill").forEach(p => {
-    p.classList.toggle("ring-2", p === pill);
-    p.classList.toggle("ring-slate-900", p === pill);
-  });
+  applyHeaderAndSettingsUI();
   renderLectures();
 });
 
@@ -1213,10 +1924,9 @@ document.getElementById("lectureTableBody").addEventListener("change", e => {
   const el = e.target.closest(".lec-input");
   if (!el) return;
   const id = el.dataset.id;
-  const field = el.dataset.field;
-  const st = state.lectures[id];
-  st[field] = el.value;
-  if (field === "status") {
+  const st = curData().lectures[id];
+  st[el.dataset.field] = el.value;
+  if (el.dataset.field === "status") {
     const today = new Date().toISOString().slice(0, 10);
     if (el.value === "In Progress" && !st.start) st.start = today;
     if (el.value === "Completed") {
@@ -1226,41 +1936,13 @@ document.getElementById("lectureTableBody").addEventListener("change", e => {
     }
     renderLectures();
   }
-  if (field === "clarity") renderLectures();
+  if (el.dataset.field === "clarity") renderLectures();
   saveState();
 });
 
-// ── Mistake & Trap Log ──
-function populateChapterSelect() {
-  const sel = document.getElementById("errChapter");
-  sel.innerHTML = CHAPTERS_META.map(([, c]) => `<option value="${c}">${c}</option>`).join("");
-  document.getElementById("errDate").value = new Date().toISOString().slice(0, 10);
-}
-
-function renderMistakes() {
-  document.getElementById("mistakeCount").textContent = state.mistakes.length;
-  const tbody = document.getElementById("mistakeTableBody");
-  if (state.mistakes.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No mistakes logged yet. Add your first exam trap above!</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = state.mistakes.map(m => `
-    <tr class="hover:bg-fuchsia-50/40">
-      <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${m.date}</td>
-      <td class="py-2.5 px-3 font-medium text-slate-900">${m.chapter}</td>
-      <td class="py-2.5 px-3 text-slate-700">${m.ref}</td>
-      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-fuchsia-100 text-fuchsia-800">${m.type}</span></td>
-      <td class="py-2.5 px-3 text-slate-700">${m.wrong}</td>
-      <td class="py-2.5 px-3 font-medium text-emerald-800">${m.rule}</td>
-      <td class="py-2.5 px-3 text-center">
-        <button type="button" data-del-mistake="${m.id}" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1">✕</button>
-      </td>
-    </tr>`).join("");
-}
-
 document.getElementById("mistakeForm").addEventListener("submit", e => {
   e.preventDefault();
-  state.mistakes.unshift({
+  curData().mistakes.unshift({
     id: "m_" + Date.now(),
     date: document.getElementById("errDate").value,
     chapter: document.getElementById("errChapter").value,
@@ -1279,26 +1961,24 @@ document.getElementById("mistakeForm").addEventListener("submit", e => {
 document.getElementById("mistakeTableBody").addEventListener("click", e => {
   const btn = e.target.closest("[data-del-mistake]");
   if (!btn) return;
-  state.mistakes = state.mistakes.filter(m => m.id !== btn.dataset.delMistake);
+  const d = curData();
+  d.mistakes = d.mistakes.filter(m => m.id !== btn.dataset.delMistake);
   saveState();
   renderMistakes();
 });
 
 // ── Nightly Study Timer ──
-let timerSeconds = (Number(getSettings().videoMins) || 110) * 60;
+let timerSeconds = 110 * 60;
 let timerInterval = null;
-
 function updateTimerDisplay() {
   const h = String(Math.floor(timerSeconds / 3600)).padStart(2, "0");
   const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, "0");
   const s = String(timerSeconds % 60).padStart(2, "0");
   document.getElementById("timerDisplay").textContent = `${h}:${m}:${s}`;
 }
-
 document.querySelectorAll(".timer-preset").forEach(btn => {
   btn.addEventListener("click", () => {
-    clearInterval(timerInterval);
-    timerInterval = null;
+    clearInterval(timerInterval); timerInterval = null;
     timerSeconds = Number(btn.dataset.mins) * 60;
     document.getElementById("timerPhaseLabel").textContent = btn.dataset.label;
     document.getElementById("timerToggleBtn").textContent = "Start Session";
@@ -1309,86 +1989,84 @@ document.querySelectorAll(".timer-preset").forEach(btn => {
     updateTimerDisplay();
   });
 });
-
 document.getElementById("timerToggleBtn").addEventListener("click", () => {
   const btn = document.getElementById("timerToggleBtn");
   if (timerInterval) {
-    clearInterval(timerInterval);
-    timerInterval = null;
+    clearInterval(timerInterval); timerInterval = null;
     btn.textContent = "Resume Session";
   } else {
     btn.textContent = "Pause";
     timerInterval = setInterval(() => {
-      if (timerSeconds > 0) {
-        timerSeconds--;
-        updateTimerDisplay();
-      } else {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        btn.textContent = "Start Session";
-        showToast("Study block complete!");
-      }
+      if (timerSeconds > 0) { timerSeconds--; updateTimerDisplay(); }
+      else { clearInterval(timerInterval); timerInterval = null; btn.textContent = "Start Session"; showToast("Study block complete!"); }
     }, 1000);
   }
 });
-
 document.getElementById("timerResetBtn").addEventListener("click", () => {
-  clearInterval(timerInterval);
-  timerInterval = null;
+  clearInterval(timerInterval); timerInterval = null;
   timerSeconds = (Number(getSettings().videoMins) || 110) * 60;
   document.getElementById("timerToggleBtn").textContent = "Start Session";
   updateTimerDisplay();
 });
 
+// ── Theme Toggle ──
+function syncThemeButton() {
+  const isDark = document.documentElement.classList.contains("dark");
+  document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
+}
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const isDark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
+  syncThemeButton();
+  if (activeSubject !== "overview" && currentTab === "dashboard") renderDashboard();
+});
+syncThemeButton();
+
 // ── Export / Import / Reset ──
 document.getElementById("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(rootState, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "afm_tracker_backup.json";
+  a.download = "ca_final_tracker_backup.json";
   a.click();
-  showToast("Backup exported!");
+  showToast("Full multi-subject backup exported!");
 });
-
 document.getElementById("importInput").addEventListener("change", e => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
     try {
       const parsed = JSON.parse(ev.target.result);
-      if (parsed && parsed.lectures && parsed.chapters) {
-        state = parsed;
-        saveState();
-        switchTab(currentTab);
-        showToast("Backup imported!");
-      } else {
-        showToast("Invalid backup file.");
-      }
-    } catch (err) {
-      showToast("Could not parse JSON.");
-    }
+      rootState = normalizeRootState(parsed);
+      activeSubject = rootState.activeSubject || "afm";
+      saveState();
+      renderActive();
+      showToast("Backup imported!");
+    } catch (err) { showToast("Could not parse JSON."); }
   };
   reader.readAsText(file);
 });
-
 document.getElementById("resetBtn").addEventListener("click", () => {
+  if (activeSubject === "overview") return;
+  document.getElementById("confirmModalTitle").textContent = `Reset ${curMeta().code} Progress?`;
   document.getElementById("confirmModal").classList.remove("hidden");
 });
-document.getElementById("cancelResetBtn").addEventListener("click", () => {
-  document.getElementById("confirmModal").classList.add("hidden");
-});
+document.getElementById("cancelResetBtn").addEventListener("click", () => document.getElementById("confirmModal").classList.add("hidden"));
 document.getElementById("confirmResetBtn").addEventListener("click", () => {
-  state = defaultState();
-  saveState();
+  if (activeSubject !== "overview") {
+    rootState.subjects[activeSubject] = defaultSubjectData(activeSubject);
+    saveState();
+    renderActive();
+    showToast(`${curMeta().code} reset to defaults.`);
+  }
   document.getElementById("confirmModal").classList.add("hidden");
-  switchTab(currentTab);
-  showToast("Tracker reset to defaults.");
 });
 
-// ── Study Settings Modal Controls ──
+// ── Study Settings Modal ──
 document.getElementById("settingsBtn").addEventListener("click", () => {
-  const s = getSettings();
+  const sid = activeSubject === "overview" ? "afm" : activeSubject;
+  const s = getSettings(sid);
+  document.getElementById("settingsSubjName").textContent = SUBJECTS[sid].code;
   document.getElementById("setStartDate").value = s.startDate;
   document.getElementById("setSpeed").value = String(s.speed);
   document.getElementById("setStudyWindow").value = s.studyWindow;
@@ -1397,11 +2075,10 @@ document.getElementById("settingsBtn").addEventListener("click", () => {
   document.getElementById("setLdrMins").value = s.ldrMins;
   document.getElementById("settingsModal").classList.remove("hidden");
 });
-document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-  document.getElementById("settingsModal").classList.add("hidden");
-});
+document.getElementById("closeSettingsBtn").addEventListener("click", () => document.getElementById("settingsModal").classList.add("hidden"));
 document.getElementById("resetSettingsBtn").addEventListener("click", () => {
-  const d = defaultSettings();
+  const sid = activeSubject === "overview" ? "afm" : activeSubject;
+  const d = defaultSettings(sid);
   document.getElementById("setStartDate").value = d.startDate;
   document.getElementById("setSpeed").value = String(d.speed);
   document.getElementById("setStudyWindow").value = d.studyWindow;
@@ -1410,8 +2087,9 @@ document.getElementById("resetSettingsBtn").addEventListener("click", () => {
   document.getElementById("setLdrMins").value = d.ldrMins;
 });
 document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-  state.settings = {
-    startDate: document.getElementById("setStartDate").value || "2026-12-16",
+  const sid = activeSubject === "overview" ? "afm" : activeSubject;
+  rootState.subjects[sid].settings = {
+    startDate: document.getElementById("setStartDate").value || SUBJECTS[sid].defaultStartDate,
     speed: Number(document.getElementById("setSpeed").value) || 1.5,
     studyWindow: document.getElementById("setStudyWindow").value.trim() || "11:00/11:30 PM – 2:00 AM",
     videoMins: Math.max(10, Number(document.getElementById("setVideoMins").value) || 110),
@@ -1419,10 +2097,9 @@ document.getElementById("saveSettingsBtn").addEventListener("click", () => {
     ldrMins: Math.max(5, Number(document.getElementById("setLdrMins").value) || 15)
   };
   saveState();
-  applySettingsToUI();
-  switchTab(currentTab);
+  renderActive();
   document.getElementById("settingsModal").classList.add("hidden");
-  showToast("Study settings saved!");
+  showToast(`Saved ${SUBJECTS[sid].code} settings!`);
 });
 
 // ── Cloud Sync Modal Controls ──
@@ -1431,9 +2108,7 @@ document.getElementById("syncBtn").addEventListener("click", () => {
   document.getElementById("syncKeyInput").value = syncCfg.key || "";
   document.getElementById("syncModal").classList.remove("hidden");
 });
-document.getElementById("closeSyncBtn").addEventListener("click", () => {
-  document.getElementById("syncModal").classList.add("hidden");
-});
+document.getElementById("closeSyncBtn").addEventListener("click", () => document.getElementById("syncModal").classList.add("hidden"));
 document.getElementById("saveSyncBtn").addEventListener("click", async () => {
   const url = document.getElementById("syncUrlInput").value.trim();
   const key = document.getElementById("syncKeyInput").value.trim();
@@ -1463,30 +2138,669 @@ document.getElementById("disconnectSyncBtn").addEventListener("click", () => {
   showToast("Disconnected from cloud sync.");
 });
 
-// ── Theme Toggle ──
-const THEME_KEY = "ca_final_afm_theme_v1";
-function syncThemeButton() {
-  const isDark = document.documentElement.classList.contains("dark");
-  const icon = document.getElementById("themeIcon");
-  const lbl = document.getElementById("themeLabel");
-  if (icon) icon.textContent = isDark ? "☀️" : "🌙";
-  if (lbl) lbl.textContent = isDark ? "Light" : "Dark";
-}
-document.getElementById("themeToggleBtn").addEventListener("click", () => {
-  const isDark = document.documentElement.classList.toggle("dark");
-  try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
-  syncThemeButton();
-  if (currentTab === "dashboard") renderDashboard();
+document.getElementById("levelPillBtn").addEventListener("click", () => {
+  activeSubject = "overview";
+  renderActive();
 });
-syncThemeButton();
+document.getElementById("closeLevelUpBtn").addEventListener("click", () => {
+  document.getElementById("levelUpModal").classList.add("hidden");
+});
+
+
+// ── Decluttered Header Dropdowns ──
+function closeHeaderDrops() {
+  const sm = document.getElementById("subjectMenu");
+  const cm = document.getElementById("cfgMenu");
+  if (sm) sm.classList.add("hidden");
+  if (cm) cm.classList.add("hidden");
+}
+const _sDropBtn = document.getElementById("subjectDropBtn");
+if (_sDropBtn) _sDropBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("cfgMenu")?.classList.add("hidden");
+  document.getElementById("subjectMenu")?.classList.toggle("hidden");
+});
+const _cMenuBtn = document.getElementById("cfgMenuBtn");
+if (_cMenuBtn) _cMenuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("subjectMenu")?.classList.add("hidden");
+  document.getElementById("cfgMenu")?.classList.toggle("hidden");
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#subjectMenu") && !e.target.closest("#cfgMenu") && !e.target.closest("#subjectDropBtn") && !e.target.closest("#cfgMenuBtn")) {
+    closeHeaderDrops();
+  }
+});
+
+// Close dropdowns when subject/tab changes
+document.querySelectorAll(".subj-btn").forEach(b => b.addEventListener("click", () => closeHeaderDrops()));
+["settingsBtn","themeToggleBtn","syncBtn","exportBtn","resetBtn"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => closeHeaderDrops());
+});
+
+// ── JK Shah ▶ Watch Helper (opens Mulund course page + auto-copies lecture code) ──
+const JK_SHAH_MULUND_URL = "https://new-online.jkshahclasses.com/learn/1115/?content_detail_v2=true";
+function watchLecture(lecCode) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lecCode).catch(() => {});
+  }
+  window.open(JK_SHAH_MULUND_URL, "_blank", "noopener,noreferrer");
+  showToast(`Copied "${lecCode}" — paste (Ctrl+V) in JK Shah search!`);
+}
+
+// ── Official ICAI Study Resources (Direct Links Only — No JK Shah) ──
+const OFFICIAL_RESOURCES = [
+  {
+    subj: "afm",
+    name: "AFM — Paper 2",
+    accent: "indigo",
+    subtitle: "Advanced Financial Management • Official ICAI Links",
+    links: [
+      { icon: "📘", label: "ICAI Study Material (AFM)", meta: "Direct Paper 2 module page", url: "https://www.icai.org/post/sm-final-paper2" },
+      { icon: "📄", label: "Case Scenarios Booklet PDF", meta: "Official May 2026+ • 120 pages", url: "https://resource.cdn.icai.org/90962bos-aps4227-p2.pdf" },
+      { icon: "📝", label: "Revision Test Papers (RTPs)", meta: "ICAI BoS Final RTP directory", url: "https://boslive.icai.org/education_content.php?p=Revision%20Test%20Papers&c=final" },
+      { icon: "✅", label: "Suggested Answers", meta: "ICAI BoS Final Suggested Answers", url: "https://boslive.icai.org/education_content.php?p=Suggested%20Answers" }
+    ]
+  },
+  {
+    subj: "fr",
+    name: "FR — Paper 1",
+    accent: "teal",
+    subtitle: "Financial Reporting • Official ICAI Links",
+    links: [
+      { icon: "📘", label: "ICAI Study Material (May 2027+)", meta: "Direct FR Modules 1–5 (Sep 2026 Ed.)", url: "https://www.icai.org/post/sm-final-p1-may2027" },
+      { icon: "📄", label: "Case Scenarios Booklet PDF", meta: "Official May 2026+ • 276 pages", url: "https://resource.cdn.icai.org/90961bos-aps4227-p1.pdf" },
+      { icon: "📝", label: "Revision Test Papers (RTPs)", meta: "ICAI BoS Final RTP directory", url: "https://boslive.icai.org/education_content.php?p=Revision%20Test%20Papers&c=final" },
+      { icon: "✅", label: "Suggested Answers", meta: "ICAI BoS Final Suggested Answers", url: "https://boslive.icai.org/education_content.php?p=Suggested%20Answers" }
+    ]
+  }
+];
+
+function renderResourcesTab() {
+  const grid = document.getElementById("resourcesGrid");
+  if (!grid) return;
+  const shown = activeSubject === "overview" ? OFFICIAL_RESOURCES : OFFICIAL_RESOURCES.filter(r => r.subj === activeSubject);
+  grid.className = shown.length === 1 ? "grid grid-cols-1 gap-4" : "grid md:grid-cols-2 gap-4";
+  grid.innerHTML = shown.map(g => `
+    <div class="glass-card p-5 space-y-3 border-t-4 ${g.accent === 'indigo' ? 'border-t-indigo-600' : 'border-t-teal-500'}">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">${g.name}</h3>
+        <p class="text-[11px] text-slate-500">${g.subtitle}</p>
+      </div>
+      <div class="space-y-2">
+        ${g.links.map(l => `
+          <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-lg shrink-0">${l.icon}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 group-hover:text-indigo-700 truncate">${l.label}</div>
+                <div class="text-[11px] text-slate-500 truncate">${l.meta}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-slate-400 group-hover:text-indigo-600 shrink-0">↗</span>
+          </a>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  const list = document.getElementById("customLinksList");
+  const custom = rootState.customResources || [];
+  list.innerHTML = custom.length ? custom.map((c, i) => `
+    <div class="py-2.5 flex items-center justify-between gap-3">
+      <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 min-w-0 hover:text-indigo-700">
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">${c.subj}</span>
+        <span class="font-semibold truncate">${c.title}</span>
+        <span class="text-slate-400 shrink-0">↗</span>
+      </a>
+      <button type="button" onclick="removeCustomResource(${i})" class="text-[11px] text-rose-500 hover:underline shrink-0">Remove</button>
+    </div>
+  `).join("") : '<div class="py-3 text-slate-400">No custom links yet — click <b>+ Add Custom Link</b> to pin your Drive notes or revision videos.</div>';
+}
+
+function removeCustomResource(idx) {
+  if (!Array.isArray(rootState.customResources)) return;
+  rootState.customResources.splice(idx, 1);
+  saveState();
+  renderResourcesTab();
+}
+
+document.getElementById("openCustomLinkBtn")?.addEventListener("click", () => document.getElementById("customLinkModal").classList.remove("hidden"));
+document.getElementById("closeCustomLinkBtn")?.addEventListener("click", () => document.getElementById("customLinkModal").classList.add("hidden"));
+document.getElementById("cancelCustomLinkBtn")?.addEventListener("click", () => document.getElementById("customLinkModal").classList.add("hidden"));
+document.getElementById("saveCustomLinkBtn")?.addEventListener("click", () => {
+  const t = document.getElementById("custLinkTitle").value.trim();
+  const u = document.getElementById("custLinkUrl").value.trim();
+  const s = document.getElementById("custLinkSubj").value;
+  if (!t || !/^https?:\/\//i.test(u)) { showToast("Enter a title and valid https:// URL."); return; }
+  if (!Array.isArray(rootState.customResources)) rootState.customResources = [];
+  rootState.customResources.push({ title: t, url: u, subj: s });
+  saveState();
+  document.getElementById("custLinkTitle").value = "";
+  document.getElementById("custLinkUrl").value = "";
+  document.getElementById("customLinkModal").classList.add("hidden");
+  renderResourcesTab();
+  showToast("Custom link saved!");
+});
+
+// ── MCQs Tab & Shared Firebase Bank (shared_mcqs/) ──
+const MCQ_STORAGE_KEY = "ca_final_shared_mcqs_v1";
+let mcqBank = { afm: [], fr: [] };
+try {
+  const cached = localStorage.getItem(MCQ_STORAGE_KEY);
+  if (cached) {
+    const p = JSON.parse(cached);
+    mcqBank = { afm: Array.isArray(p.afm) ? p.afm : [], fr: Array.isArray(p.fr) ? p.fr : [] };
+  }
+} catch (e) {}
+
+let _activeMcqTest = null;
+let _mcqAnswers = {};
+let _mcqTimerHandle = null;
+let _mcqSecsLeft = 0;
+let _mcqActiveCaseIdx = 0;
+
+function getSharedMcqBase() {
+  if (!syncCfg.url) return null;
+  try {
+    const u = new URL(syncCfg.url.trim());
+    if (u.protocol !== "https:") return null;
+    return `${u.origin}/shared_mcqs`;
+  } catch (e) { return null; }
+}
+
+function saveMcqBankLocal() {
+  try { localStorage.setItem(MCQ_STORAGE_KEY, JSON.stringify(mcqBank)); } catch (e) {}
+}
+
+async function pullSharedMcqs(silent) {
+  const base = getSharedMcqBase();
+  if (!base) return false;
+  try {
+    const res = await fetch(`${base}.json`);
+    if (!res.ok) return false;
+    const raw = await res.json();
+    if (!raw || typeof raw !== "object") return false;
+    const decoded = decodeFbKeys(raw);
+    ["afm", "fr"].forEach(subj => {
+      if (decoded[subj] && typeof decoded[subj] === "object") {
+        const merged = [];
+        Object.values(decoded[subj]).forEach(pack => {
+          if (pack && Array.isArray(pack.cases)) merged.push(...pack.cases);
+        });
+        if (merged.length) mcqBank[subj] = merged;
+      }
+    });
+    saveMcqBankLocal();
+    if (currentTab === "mcqs") renderMcqTab();
+    if (!silent) showToast("MCQ bank refreshed from shared cloud!");
+    return true;
+  } catch (e) {
+    if (!silent) showToast("Could not refresh shared MCQ bank.");
+    return false;
+  }
+}
+
+async function pushMcqPackToCloud(pack) {
+  const base = getSharedMcqBase();
+  if (!base) return false;
+  const safeId = (pack.packId || (pack.subject + "_" + Date.now())).replace(/[^a-zA-Z0-9_-]/g, "_");
+  try {
+    const res = await fetch(`${base}/${pack.subject}/${safeId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(encodeFbKeys(pack))
+    });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
+function openChapterMcqs(subj, chapName) {
+  currentTab = "mcqs";
+  renderActive();
+  const sSel = document.getElementById("mcqSubjectSel");
+  const scSel = document.getElementById("mcqScopeSel");
+  if (sSel && SUBJECTS[subj]) sSel.value = subj;
+  if (scSel) scSel.value = "topic";
+  populateMcqSetupControls();
+  const tSel = document.getElementById("mcqTopicSel");
+  if (tSel && [...tSel.options].some(o => o.value === chapName)) tSel.value = chapName;
+  updateMcqTimerLabel();
+}
+
+function getMcqPool(subj, scope, topic) {
+  const cases = mcqBank[subj] || [];
+  if (scope === "topic" && topic) return cases.filter(c => c.topic === topic);
+  return cases;
+}
+
+function populateMcqSetupControls() {
+  const sSel = document.getElementById("mcqSubjectSel");
+  const scSel = document.getElementById("mcqScopeSel");
+  const tSel = document.getElementById("mcqTopicSel");
+  const tWrap = document.getElementById("mcqTopicWrap");
+  const cInp = document.getElementById("mcqCountInp");
+  if (!sSel || !scSel || !tSel || !cInp) return;
+
+  const subj = sSel.value;
+  const scope = scSel.value;
+  tWrap.style.opacity = scope === "topic" ? "1" : "0.45";
+  const cases = mcqBank[subj] || [];
+  const topicMap = {};
+  cases.forEach(c => {
+    const t = c.topic || "General";
+    topicMap[t] = (topicMap[t] || 0) + (c.questions ? c.questions.length : 0);
+  });
+  const prevTopic = tSel.value;
+  const topics = Object.keys(topicMap).sort();
+  tSel.innerHTML = topics.length
+    ? topics.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t} (${topicMap[t]} Qs)</option>`).join("")
+    : `<option value="">No packs loaded yet</option>`;
+  if (prevTopic && topicMap[prevTopic]) tSel.value = prevTopic;
+
+  const pool = getMcqPool(subj, scope, tSel.value);
+  const maxQ = pool.reduce((s, c) => s + (c.questions ? c.questions.length : 0), 0);
+  cInp.max = Math.max(1, maxQ);
+  if (maxQ > 0 && Number(cInp.value) > maxQ) cInp.value = Math.min(10, maxQ);
+  document.getElementById("mcqEmptyNotice").classList.toggle("hidden", maxQ > 0);
+  document.getElementById("startMcqBtn").disabled = maxQ === 0;
+  updateMcqTimerLabel();
+}
+
+function updateMcqTimerLabel() {
+  const n = Math.max(1, parseInt(document.getElementById("mcqCountInp")?.value || "1", 10));
+  const untimed = document.getElementById("mcqUntimedChk")?.checked;
+  const lbl = document.getElementById("mcqTimerPreview");
+  if (!lbl) return;
+  lbl.textContent = untimed ? "∞ Untimed Practice Mode" : `⏱ Auto Timer: ${n * 5} min (5 min / Q)`;
+}
+
+function renderMcqTab() {
+  populateMcqSetupControls();
+  const afmQ = (mcqBank.afm || []).reduce((s, c) => s + (c.questions ? c.questions.length : 0), 0);
+  const frQ = (mcqBank.fr || []).reduce((s, c) => s + (c.questions ? c.questions.length : 0), 0);
+  const hist = rootState.mcqHistory || [];
+  const avgPct = hist.length ? Math.round(hist.reduce((s, h) => s + h.pct, 0) / hist.length) : 0;
+  let flagged = 0;
+  ["afm", "fr"].forEach(s => {
+    Object.values((rootState.mcqTopicStats && rootState.mcqTopicStats[s]) || {}).forEach(st => { if (st.needsRevision) flagged++; });
+  });
+
+  document.getElementById("mcqSummaryCards").innerHTML = `
+    <div class="glass-card p-4">
+      <div class="text-[11px] font-bold uppercase text-slate-500">Shared Bank Loaded</div>
+      <div class="text-xl font-extrabold text-slate-900 mt-1">${afmQ + frQ} MCQs</div>
+      <div class="text-[11px] text-slate-500">AFM: ${afmQ} • FR: ${frQ}</div>
+    </div>
+    <div class="glass-card p-4">
+      <div class="text-[11px] font-bold uppercase text-slate-500">Avg. Accuracy</div>
+      <div class="text-xl font-extrabold text-teal-600 mt-1">${hist.length ? avgPct + "%" : "—"}</div>
+      <div class="text-[11px] text-slate-500">${hist.length} test(s) taken</div>
+    </div>
+    <div class="glass-card p-4">
+      <div class="text-[11px] font-bold uppercase text-slate-500">Topics Flagged (&lt;70%)</div>
+      <div class="text-xl font-extrabold text-amber-600 mt-1">${flagged}</div>
+      <div class="text-[11px] text-slate-500">Auto-marked Needs Revision</div>
+    </div>
+  `;
+
+  const statRows = [];
+  ["afm", "fr"].forEach(s => {
+    Object.entries((rootState.mcqTopicStats && rootState.mcqTopicStats[s]) || {}).forEach(([t, st]) => {
+      statRows.push({ subj: s.toUpperCase(), topic: t, lastPct: st.lastPct, attempts: st.attempts, needsRevision: st.needsRevision });
+    });
+  });
+  document.getElementById("mcqTopicStatsList").innerHTML = statRows.length ? statRows.map(r => `
+    <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px] mr-1.5">${r.subj}</span><b>${r.topic}</b> <span class="text-slate-400">(${r.attempts} attempt${r.attempts === 1 ? "" : "s"})</span></div>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.needsRevision ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${r.needsRevision ? '⚠ Needs Revision (' + r.lastPct + '%)' : '✓ ' + r.lastPct + '%'}</span>
+    </div>
+  `).join("") : '<div class="py-3 text-slate-400">Take a test above to start tracking chapter accuracy.</div>';
+
+  document.getElementById("mcqHistoryList").innerHTML = hist.length ? hist.slice(0, 12).map(h => `
+    <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div><span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px] mr-1.5">${(h.subj || "").toUpperCase()}</span><b>${h.topic}</b> <span class="text-slate-400">• ${h.date}</span></div>
+      <div class="flex items-center gap-2">
+        <span class="font-bold ${h.pct < 70 ? 'text-amber-700' : 'text-emerald-700'}">${h.correct}/${h.total} (${h.pct}%)</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">+${h.xp} XP</span>
+      </div>
+    </div>
+  `).join("") : '<div class="py-3 text-slate-400">No MCQ attempts logged yet.</div>';
+}
+
+function startMcqTest(retryItems = null) {
+  const subj = retryItems ? retryItems.subj : document.getElementById("mcqSubjectSel").value;
+  const scope = retryItems ? "retry" : document.getElementById("mcqScopeSel").value;
+  const topic = retryItems ? retryItems.topic : document.getElementById("mcqTopicSel").value;
+  const untimed = document.getElementById("mcqUntimedChk").checked;
+
+  let flatQs = [];
+  if (retryItems) {
+    flatQs = retryItems.items;
+  } else {
+    const pool = getMcqPool(subj, scope, topic);
+    const n = Math.max(1, parseInt(document.getElementById("mcqCountInp").value || "5", 10));
+    pool.forEach(c => {
+      (c.questions || []).forEach(q => {
+        if (flatQs.length < n) flatQs.push({ caseObj: c, q });
+      });
+    });
+  }
+  if (!flatQs.length) { showToast("No MCQs available for this selection."); return; }
+
+  // Group selected questions by case so the frozen Case Scenario pane updates seamlessly
+  const caseOrder = [];
+  const caseMap = {};
+  flatQs.forEach(item => {
+    const cid = item.caseObj.id;
+    if (!caseMap[cid]) { caseMap[cid] = { caseObj: item.caseObj, items: [] }; caseOrder.push(cid); }
+    caseMap[cid].items.push(item);
+  });
+
+  _activeMcqTest = { subj, scope, topic: scope === "subject" ? "Whole Subject" : topic, untimed, flatQs, caseOrder, caseMap, startMs: Date.now() };
+  _mcqAnswers = {};
+  _mcqActiveCaseIdx = 0;
+
+  document.getElementById("mcqSetupWrap").classList.add("hidden");
+  document.getElementById("mcqResultWrap").classList.add("hidden");
+  document.getElementById("mcqRunWrap").classList.remove("hidden");
+  document.getElementById("mcqRunTag").textContent = subj.toUpperCase();
+  document.getElementById("mcqRunTopic").textContent = _activeMcqTest.topic;
+
+  renderMcqCaseNav();
+  renderActiveMcqCase();
+  updateMcqProgress();
+
+  if (_mcqTimerHandle) clearInterval(_mcqTimerHandle);
+  if (untimed) {
+    document.getElementById("mcqLiveTimer").textContent = "∞ Untimed";
+  } else {
+    _mcqSecsLeft = flatQs.length * 5 * 60;
+    tickMcqTimer();
+    _mcqTimerHandle = setInterval(() => {
+      _mcqSecsLeft--;
+      if (_mcqSecsLeft <= 0) { clearInterval(_mcqTimerHandle); submitMcqTest(); return; }
+      tickMcqTimer();
+    }, 1000);
+  }
+}
+
+function tickMcqTimer() {
+  const m = String(Math.floor(_mcqSecsLeft / 60)).padStart(2, "0");
+  const s = String(_mcqSecsLeft % 60).padStart(2, "0");
+  const el = document.getElementById("mcqLiveTimer");
+  if (el) el.textContent = `${m}:${s}`;
+}
+
+function renderMcqCaseNav() {
+  const row = document.getElementById("mcqCaseNavRow");
+  if (!_activeMcqTest || _activeMcqTest.caseOrder.length <= 1) { row.classList.add("hidden"); return; }
+  row.classList.remove("hidden");
+  row.innerHTML = _activeMcqTest.caseOrder.map((cid, i) => {
+    const c = _activeMcqTest.caseMap[cid].caseObj;
+    const act = i === _mcqActiveCaseIdx;
+    return `<button type="button" onclick="_mcqActiveCaseIdx=${i};renderMcqCaseNav();renderActiveMcqCase();" class="px-2.5 py-1 rounded-lg font-bold border transition ${act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${c.caseTitle}</button>`;
+  }).join("");
+}
+
+function renderActiveMcqCase() {
+  const cid = _activeMcqTest.caseOrder[_mcqActiveCaseIdx];
+  const group = _activeMcqTest.caseMap[cid];
+  document.getElementById("mcqPassageTitle").textContent = `${group.caseObj.caseTitle} — ${group.caseObj.topic}`;
+  document.getElementById("mcqPassageBody").textContent = group.caseObj.passage;
+  document.getElementById("mcqQuestionsWrap").innerHTML = group.items.map(({ q }, idx) => `
+    <div class="glass-card p-4 space-y-2.5">
+      <div class="text-xs font-bold text-slate-900"><span class="text-indigo-600 mr-1">Q${q.num || (idx + 1)}.</span> ${q.text}</div>
+      <div class="space-y-1.5">
+        ${["a","b","c","d"].filter(k => q.options && q.options[k]).map(k => `
+          <button type="button" onclick="pickMcqOpt('${q.qid}','${k}')" id="mcqopt-${q.qid}-${k}"
+            class="opt-btn w-full text-left px-3 py-2 rounded-xl border border-slate-200 text-xs flex items-start gap-2 ${_mcqAnswers[q.qid] === k ? 'opt-selected' : ''}">
+            <span class="uppercase font-extrabold text-slate-400">(${k})</span>
+            <span>${q.options[k]}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function pickMcqOpt(qid, k) {
+  _mcqAnswers[qid] = k;
+  ["a","b","c","d"].forEach(o => {
+    const el = document.getElementById(`mcqopt-${qid}-${o}`);
+    if (el) el.classList.toggle("opt-selected", o === k);
+  });
+  updateMcqProgress();
+}
+
+function updateMcqProgress() {
+  if (!_activeMcqTest) return;
+  document.getElementById("mcqRunProgress").textContent = `${Object.keys(_mcqAnswers).length} / ${_activeMcqTest.flatQs.length} answered`;
+}
+
+function submitMcqTest() {
+  if (!_activeMcqTest) return;
+  if (_mcqTimerHandle) clearInterval(_mcqTimerHandle);
+  const { subj, scope, topic, flatQs } = _activeMcqTest;
+  const today = new Date().toISOString().slice(0, 10);
+  let correct = 0;
+  const wrongItems = [];
+  const topicTallies = {};
+
+  if (!rootState.subjects[subj]) rootState.subjects[subj] = defaultSubjectData(subj);
+  if (!Array.isArray(rootState.subjects[subj].mistakes)) rootState.subjects[subj].mistakes = [];
+
+  flatQs.forEach(item => {
+    const { caseObj, q } = item;
+    const ok = _mcqAnswers[q.qid] === q.answer;
+    if (!topicTallies[caseObj.topic]) topicTallies[caseObj.topic] = { ok: 0, tot: 0 };
+    topicTallies[caseObj.topic].tot++;
+    if (ok) {
+      correct++;
+      topicTallies[caseObj.topic].ok++;
+    } else {
+      wrongItems.push(item);
+      // Auto-log wrong answer into user's Mistake Log (deduplicated by qid)
+      if (!rootState.subjects[subj].mistakes.some(m => m.id === "mcq_" + q.qid)) {
+        rootState.subjects[subj].mistakes.unshift({
+          id: "mcq_" + q.qid,
+          date: today,
+          chapter: caseObj.topic,
+          ref: `${caseObj.source} • ${caseObj.caseTitle} Q${q.num}`,
+          type: "MCQ Auto-Log",
+          wrong: q.text.slice(0, 180),
+          rule: (q.explanation || ("Correct option: (" + (q.answer || "").toUpperCase() + ")")).slice(0, 360)
+        });
+      }
+    }
+  });
+
+  const pct = Math.round((correct / flatQs.length) * 100);
+  const xp = correct * 5 + 25 + (pct >= 80 ? 40 : 0);
+
+  // Update per-topic stats & <70% Needs Revision flag
+  if (!rootState.mcqTopicStats) rootState.mcqTopicStats = { afm: {}, fr: {} };
+  if (!rootState.mcqTopicStats[subj]) rootState.mcqTopicStats[subj] = {};
+  Object.entries(topicTallies).forEach(([t, v]) => {
+    const tPct = Math.round((v.ok / v.tot) * 100);
+    const prev = rootState.mcqTopicStats[subj][t] || { attempts: 0 };
+    rootState.mcqTopicStats[subj][t] = {
+      attempts: (prev.attempts || 0) + 1,
+      lastPct: tPct,
+      lastDate: today,
+      needsRevision: tPct < 70
+    };
+  });
+
+  if (!Array.isArray(rootState.mcqHistory)) rootState.mcqHistory = [];
+  rootState.mcqHistory.unshift({ id: "att_" + Date.now(), date: today, subj, topic, correct, total: flatQs.length, pct, xp });
+  if (rootState.mcqHistory.length > 100) rootState.mcqHistory = rootState.mcqHistory.slice(0, 100);
+
+  saveState();
+  updateLevelPillAndCelebrate(true);
+
+  const needsRev = pct < 70;
+  document.getElementById("mcqRunWrap").classList.add("hidden");
+  const res = document.getElementById("mcqResultWrap");
+  res.classList.remove("hidden");
+  window._lastWrongMcq = wrongItems.length ? { subj, topic, items: wrongItems } : null;
+
+  res.innerHTML = `
+    <div class="glass-card p-5 border-l-4 ${needsRev ? 'border-l-amber-500' : 'border-l-emerald-500'} flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-2xl font-extrabold text-slate-900">${correct} / ${flatQs.length} (${pct}%)</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${needsRev ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${needsRev ? '⚠ Needs Revision (<70%)' : '✓ Passed (≥70%)'}</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">+${xp} XP</span>
+        </div>
+        <div class="text-xs text-slate-500 mt-1">${wrongItems.length} wrong answer(s) auto-added to your Mistake Log.</div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        ${wrongItems.length ? `<button type="button" onclick="if(window._lastWrongMcq) startMcqTest(window._lastWrongMcq);" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Retry Wrong Only (${wrongItems.length})</button>` : ''}
+        <button type="button" onclick="currentTab='mistakes';if(activeSubject==='overview')activeSubject='${subj}';renderActive();" class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">View Mistakes →</button>
+        <button type="button" onclick="exitMcqToSetup()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Back to MCQs</button>
+      </div>
+    </div>
+    <div class="space-y-3">
+      ${flatQs.map(({ caseObj, q }, i) => {
+        const ua = _mcqAnswers[q.qid] || null;
+        const ok = ua === q.answer;
+        return `
+          <div class="glass-card p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-bold text-slate-900"><span class="text-indigo-600 mr-1">Q${i+1}.</span> ${q.text} <span class="text-slate-400 font-normal">(${caseObj.caseTitle} • ${caseObj.topic})</span></div>
+              <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? '✓ Correct' : '✗ Auto-logged'}</span>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-1.5 text-xs">
+              ${["a","b","c","d"].filter(k => q.options && q.options[k]).map(k => {
+                const cls = k === q.answer ? "opt-correct" : (k === ua && !ok ? "opt-wrong" : "border-slate-200 text-slate-500");
+                return `<div class="px-2.5 py-1.5 rounded-lg border ${cls}"><b class="uppercase">(${k})</b> ${q.options[k]}</div>`;
+              }).join("")}
+            </div>
+            <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-700"><b>ICAI Reasoning:</b> ${q.explanation || 'Refer to official booklet working.'}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function exitMcqToSetup() {
+  if (_mcqTimerHandle) clearInterval(_mcqTimerHandle);
+  document.getElementById("mcqRunWrap").classList.add("hidden");
+  document.getElementById("mcqResultWrap").classList.add("hidden");
+  document.getElementById("mcqSetupWrap").classList.remove("hidden");
+  renderMcqTab();
+}
+
+document.getElementById("mcqSubjectSel")?.addEventListener("change", populateMcqSetupControls);
+document.getElementById("mcqScopeSel")?.addEventListener("change", populateMcqSetupControls);
+document.getElementById("mcqTopicSel")?.addEventListener("change", populateMcqSetupControls);
+document.getElementById("mcqCountInp")?.addEventListener("input", updateMcqTimerLabel);
+document.getElementById("mcqUntimedChk")?.addEventListener("change", updateMcqTimerLabel);
+document.getElementById("startMcqBtn")?.addEventListener("click", () => startMcqTest(null));
+document.getElementById("submitMcqBtn")?.addEventListener("click", submitMcqTest);
+document.getElementById("exitMcqBtn")?.addEventListener("click", exitMcqToSetup);
+document.getElementById("togglePassageBtn")?.addEventListener("click", () => {
+  const h = document.getElementById("mcqPassageBody").classList.toggle("hidden");
+  document.getElementById("togglePassageBtn").textContent = h ? "Show Case" : "Hide";
+});
+document.getElementById("refreshMcqBankBtn")?.addEventListener("click", () => pullSharedMcqs(false));
+document.getElementById("openMcqImportBtn")?.addEventListener("click", () => {
+  document.getElementById("mcqImportStatus").classList.add("hidden");
+  document.getElementById("mcqImportModal").classList.remove("hidden");
+});
+document.getElementById("closeMcqImportBtn")?.addEventListener("click", () => document.getElementById("mcqImportModal").classList.add("hidden"));
+document.getElementById("mcqPackFileInp")?.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const st = document.getElementById("mcqImportStatus");
+  st.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-slate-100 text-slate-700";
+  st.textContent = "Reading pack...";
+  st.classList.remove("hidden");
+  try {
+    const pack = JSON.parse(await file.text());
+    if (!pack || !pack.subject || !Array.isArray(pack.cases)) throw new Error("Invalid pack format (needs subject & cases array).");
+    const subj = pack.subject.toLowerCase();
+    if (!mcqBank[subj]) mcqBank[subj] = [];
+    const mode = document.getElementById("mcqImportMode").value;
+    if (mode === "replace" && pack.source) {
+      mcqBank[subj] = mcqBank[subj].filter(c => c.source !== pack.source);
+    }
+    const existingIds = new Set(mcqBank[subj].map(c => c.id));
+    pack.cases.forEach(c => { if (!existingIds.has(c.id)) mcqBank[subj].push(c); });
+    saveMcqBankLocal();
+    const pushed = await pushMcqPackToCloud(pack);
+    st.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
+    st.textContent = `Loaded ${pack.cases.length} cases (${pack.questionCount || "?"} MCQs) into ${subj.toUpperCase()}` + (pushed ? " & synced to shared_mcqs/!" : " locally (connect Firebase to share).");
+    renderMcqTab();
+    e.target.value = "";
+  } catch (err) {
+    st.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200";
+    st.textContent = "Import failed: " + (err.message || "Bad JSON");
+  }
+});
 
 // Init
-applySettingsToUI();
-populateChapterSelect();
-updateTimerDisplay();
-renderDashboard();
+updateLevelPillAndCelebrate(false);
+if (getSharedMcqBase()) { pullSharedMcqs(true); }
+renderActive();
 if (typeof lucide !== "undefined") lucide.createIcons();
 if (getSyncEndpoint()) { pullFromCloud(true); }
 </script>
+  <!-- MCQ Pack Import Modal -->
+  <div id="mcqImportModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Import MCQ Pack (JSON)</h3>
+        <button type="button" id="closeMcqImportBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Upload a parsed JSON pack (e.g. <code>icai_afm_case_scenarios_may2026.json</code> or <code>icai_fr_case_scenarios_may2026.json</code>). It saves locally and pushes to Firebase <code>shared_mcqs/</code> so everyone using this tracker gets it automatically.</p>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Import Mode</label>
+        <select id="mcqImportMode" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
+          <option value="replace">Replace same source tag (recommended for updates)</option>
+          <option value="merge">Merge / Add alongside existing packs</option>
+        </select>
+      </div>
+      <label class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-xl p-4 text-center cursor-pointer transition">
+        <span class="text-xs font-bold text-indigo-700">Click to choose .json pack file</span>
+        <input type="file" id="mcqPackFileInp" accept=".json" class="hidden" />
+      </label>
+      <div id="mcqImportStatus" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
+    </div>
+  </div>
+
+  <!-- Add Custom Resource Link Modal -->
+  <div id="customLinkModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Add Custom Study Link</h3>
+        <button type="button" id="closeCustomLinkBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Title</label>
+        <input id="custLinkTitle" type="text" placeholder="e.g. AFM Formula Sheet (Drive)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">URL (https://)</label>
+        <input id="custLinkUrl" type="url" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Subject</label>
+        <select id="custLinkSubj" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white">
+          <option value="AFM">AFM</option>
+          <option value="FR">FR</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="cancelCustomLinkBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">Cancel</button>
+        <button type="button" id="saveCustomLinkBtn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Save Link</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
