@@ -1219,13 +1219,12 @@ function applyHeaderAndSettingsUI() {
   document.querySelectorAll("[data-subj-chk]").forEach(el => {
     el.classList.toggle("hidden", el.dataset.subjChk !== activeSubject);
   });
-  document.getElementById("mainNav").classList.toggle("hidden", isOverview);
 
   if (isOverview) {
     document.getElementById("headerTitle").textContent = "CA Final Nightly Tracker — All Subjects";
     document.getElementById("headerSubtitle").textContent = "Combined Overview • AFM + FR";
     document.getElementById("brandBadge").textContent = "CA";
-    document.getElementById("brandBadge").className = "w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold text-xs shadow-sm";
+    document.getElementById("brandBadge").className = "w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 via-teal-500 to-emerald-500 flex items-center justify-center text-white font-extrabold text-xs shadow-sm";
     return;
   }
 
@@ -1862,7 +1861,7 @@ function updateLevelPillAndCelebrate(allowCelebrate) {
 }
 
 // ── Event Listeners ──
-document.getElementById("subjectSwitcher").addEventListener("click", e => {
+document.getElementById("subjectMenu").addEventListener("click", e => {
   const btn = e.target.closest(".subj-btn");
   if (!btn) return;
   activeSubject = btn.dataset.subj;
@@ -1872,11 +1871,15 @@ document.getElementById("subjectSwitcher").addEventListener("click", e => {
   renderActive();
 });
 
-document.getElementById("mainNav").addEventListener("click", e => {
-  const btn = e.target.closest(".nav-btn");
-  if (!btn) return;
-  currentTab = btn.dataset.tab;
-  renderActive();
+["mainNav", "mobileNav"].forEach(navId => {
+  const navEl = document.getElementById(navId);
+  if (!navEl) return;
+  navEl.addEventListener("click", e => {
+    const btn = e.target.closest(".nav-btn");
+    if (!btn) return;
+    currentTab = btn.dataset.tab;
+    renderActive();
+  });
 });
 
 document.getElementById("jumpToLecturesBtn").addEventListener("click", () => {
